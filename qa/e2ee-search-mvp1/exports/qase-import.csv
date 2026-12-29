@@ -5,14 +5,14 @@ v2.id,suite_id,suite,suite_without_cases,title,description,preconditions,postcon
 After the opt-in and Index this room, a word from an encrypted message of that room shows as a highlighted result in the Search messages panel.","installed_branch_build
 e2ee_workspace_signed_in
 developer_mode_on
-ui_preview_43785_applied
+server_9_2_0_or_later
 e2ee_unlocked","- Screenshot of the Search messages panel with a highlighted encrypted result.
-- Screenshot of the `Local search` section after step 6.","critical","high","actual","manual","classic","E2EESEARCH-QA-001,source:repo-qa,platform:macos,platform:windows,platform:linux,requires:installed_branch_build,requires:e2ee_workspace_signed_in,requires:developer_mode_on,requires:ui_preview_43785_applied,requires:e2ee_unlocked","1. ""Open an encrypted room from the left room list (a lock or key icon shows next to its name). Read one message and pick an uncommon word from it.""
+- Screenshot of the `Encrypted message search` section after step 6.","critical","high","actual","manual","classic","E2EESEARCH-QA-001,source:repo-qa,platform:macos,platform:windows,platform:linux,requires:installed_branch_build,requires:e2ee_workspace_signed_in,requires:developer_mode_on,requires:server_9_2_0_or_later,requires:e2ee_unlocked","1. ""Open an encrypted room from the left room list (a lock or key icon shows next to its name). Read one message and pick an uncommon word from it.""
 2. ""Open the Search messages panel: at the right end of the room header, click the magnifier icon, or click the three-dot kebab button and then `Search messages`. Type the word.""
-3. ""Press Command+, (macOS) or Ctrl+, (Windows, Linux). In the left list of the `App settings` window, click `Local search`. Under the workspace name, click the switch `Index my encrypted messages on this computer` so it turns blue.""
+3. ""Press Command+, (macOS) or Ctrl+, (Windows, Linux). In the left list of the `App settings` window, click `Encrypted message search`. Under the workspace name, click the switch `Index encrypted messages on this computer` so it turns blue.""
 4. ""Go back to the main window. In the Search messages panel of the room, find the box `This room is not indexed` below the search field and click `Index this room`.""
 5. ""Clear the search field, then type the word from step 1 again.""
-6. ""In `App settings` > `Local search`, look at `Indexed rooms` and at `Local search index` lower on the page.""","1. ""Encrypted room with messages
+6. ""In `App settings` > `Encrypted message search`, look at `Indexed rooms` and at `Search index on this device` lower on the page.""","1. ""Encrypted room with messages
 Agent: Open the room and record one word of a decrypted message.""
 2. ""Word from step 1
 Agent: Type the word in the panel input with placeholder `Search messages`.""
@@ -22,37 +22,41 @@ Agent: Type the word in the panel input with placeholder `Search messages`.""
 Agent: Count the highlighted results.""
 6. ""Agent: Capture the Settings window.""","1. ""The messages show as normal text, not as """"This message is end-to-end encrypted"""".""
 2. ""Before the opt-in, the encrypted message is not in the results.""
-3. ""The switch is on. The `Indexed rooms` list shows. Its text is `This computer indexes no rooms of this workspace.`""
-4. ""The box changes to `This room is indexed`, with a green check icon.""
-5. ""The encrypted message shows in the results, with the word highlighted in yellow. The hint below the field reads `Encrypted messages are searched on this device. The search text also goes to the server, …`.""
-6. ""The room shows with its name and `All messages are indexed` or `Indexed since <date>. Older messages are still being indexed.` `Local search index` shows a message count above 0 and `Encrypted on disk`."""
+3. ""The switch is on. The `Indexed rooms` list shows. Its text is `This device indexes no rooms of this workspace.`""
+4. ""The box changes to `Room indexed`, with a green check icon.""
+5. ""The encrypted message shows in the results, with the word highlighted in yellow. The hint below the field reads `This device searches encrypted messages. Your search text also goes to the server, which searches messages that are not encrypted.`.""
+6. ""The room shows with its name and `All messages are indexed` or `Indexed since <date>. Older messages are being indexed.` `Search index on this device` shows a message count above 0 and `Encrypted on disk`."""
 "","1","E2EE local search","","A room removed in Settings leaves the index and the search at once","Source flow: E2EESEARCH-QA-002
 
-After Remove, the room's encrypted messages no longer show in the search and the index message count drops by the room's count.","e2eesearch_qa_001_passed","- Screenshot of `Indexed rooms` and `Local search index` before and after Remove.
-- Screenshot of the empty search result.","major","high","actual","manual","classic","E2EESEARCH-QA-002,source:repo-qa,platform:macos,platform:windows,platform:linux,requires:e2eesearch_qa_001_passed","1. ""Keep the room from E2EESEARCH-QA-001 open with its Search messages panel. Note the message count in `App settings` > `Local search` > `Local search index`.""
-2. ""In `App settings` > `Local search` > `Indexed rooms`, find the row with the room name and click `Remove` at the right of that row.""
-3. ""Wait 5 seconds, then look at `Local search index` again.""
+After Remove, the room's encrypted messages no longer show in the search and the index message count drops by the room's count.","e2eesearch_qa_001_passed","- Screenshot of `Indexed rooms` and `Search index on this device` before and after Remove.
+- Screenshot of the empty search result.","major","high","actual","manual","classic","E2EESEARCH-QA-002,source:repo-qa,platform:macos,platform:windows,platform:linux,requires:e2eesearch_qa_001_passed","1. ""Keep the room from E2EESEARCH-QA-001 open with its Search messages panel. Note the message count in `App settings` > `Encrypted message search` > `Search index on this device`.""
+2. ""In `App settings` > `Encrypted message search` > `Indexed rooms`, find the row with the room name and click `Remove` at the right of that row.""
+3. ""Wait 5 seconds, then look at `Search index on this device` again.""
 4. ""In the main window, clear the search field of the panel and type the same word as before.""
-5. ""Ask another member to post an encrypted message with a new uncommon word in that room. Search for the new word.""","1. ""Indexed room
+5. ""Ask another member to post an encrypted message with a new uncommon word in that room. Search for the new word.""
+6. ""In the box `This room is not indexed` of the panel, click `Index this room`. Do not restart the app. Wait 30 seconds and search for the word from E2EESEARCH-QA-001 again.""","1. ""Indexed room
 Agent: Record the count.""
 2. ""Agent: Click the row's `Remove` button.""
 3. ""Agent: Read the count.""
 4. ""Word from E2EESEARCH-QA-001
 Agent: Count the highlighted results.""
 5. ""New word
-Agent: Post from a second account, then search.""","1. ""The count is above 0.""
-2. ""The row goes away. If no room is left, the list reads `This computer indexes no rooms of this workspace.`""
+Agent: Post from a second account, then search.""
+6. ""Word from E2EESEARCH-QA-001
+Agent: Click the button, wait and search.""","1. ""The count is above 0.""
+2. ""The row goes away. If no room is left, the list reads `This device indexes no rooms of this workspace.`""
 3. ""The message count drops by the room's messages (to 0 if it was the only room). The section reads its numbers every 5 seconds.""
 4. ""No encrypted result shows. The box below the field reads `This room is not indexed`.""
-5. ""No result for the new word."""
+5. ""No result for the new word.""
+6. ""The box shows `Room indexed` and the encrypted message shows again."""
 "","1","E2EE local search","","Old messages fill in, and the index stays after a restart","Source flow: E2EESEARCH-QA-003
 
 An old encrypted message becomes searchable without scrolling to it, and after quit and restart the room stays indexed and searchable.","e2ee_unlocked
 room_with_messages_older_than_one_day","- Screenshot of the old-message result before and after the restart.
-- Screenshot of `Local search index` after the restart.","major","high","actual","manual","classic","E2EESEARCH-QA-003,source:repo-qa,platform:macos,platform:windows,platform:linux,requires:e2ee_unlocked,requires:room_with_messages_older_than_one_day","1. ""Pick an encrypted room that is not indexed yet and that has messages older than the visible part of the room. Scroll up only to read one uncommon word of an old message, then go back down to the newest message.""
+- Screenshot of `Search index on this device` after the restart.","major","high","actual","manual","classic","E2EESEARCH-QA-003,source:repo-qa,platform:macos,platform:windows,platform:linux,requires:e2ee_unlocked,requires:room_with_messages_older_than_one_day","1. ""Pick an encrypted room that is not indexed yet and that has messages older than the visible part of the room. Scroll up only to read one uncommon word of an old message, then go back down to the newest message.""
 2. ""Open the Search messages panel of the room and click `Index this room`. Wait 1 minute. Do not scroll the room.""
 3. ""Search for the word from step 1. If no result shows yet, wait one more minute and search again.""
-4. ""Quit the app fully: Command+Q on macOS, or `File` > `Quit` on Windows and Linux. Start it again. Apply the web UI build again (README, Quick Start step 6), because the app does not keep it after a quit. Open the same workspace and room. Unlock E2EE if the app asks.""
+4. ""Quit the app fully: Command+Q on macOS, or `File` > `Quit` on Windows and Linux. Start it again. Open the same workspace and room. Unlock E2EE if the app asks.""
 5. ""Open the Search messages panel and search for the same word.""","1. ""Old message, less than 12 months old
 Agent: Record the word and the message date.""
 2. ""Agent: Click the button and wait.""
@@ -61,20 +65,20 @@ Agent: Search until a result or 3 minutes pass.""
 4. ""Agent: Quit and relaunch.""
 5. ""Old word
 Agent: Search and capture Settings.""","1. ""You know a word that only an old message has.""
-2. ""The box shows `This room is indexed`. While old messages are still read, it can show `Results include every message since <date>. Older messages are still being indexed.`""
+2. ""The box shows `Room indexed`. While old messages are still read, it can show `Results include messages since <date>. Indexing older messages.`""
 3. ""The old message shows as a result, with the word highlighted.""
 4. ""The app starts normally.""
-5. ""The result shows again without a new `Index this room` click. `App settings` > `Local search` shows the room in `Indexed rooms` and `Encrypted on disk` in `Local search index`."""
-"","1","E2EE local search","","Turning the opt-in off, Force reload and Clear local search index delete the index","Source flow: E2EESEARCH-QA-004
+5. ""The result shows again without a new `Index this room` click. `App settings` > `Encrypted message search` shows the room in `Indexed rooms` and `Encrypted on disk` in `Search index on this device`."""
+"","1","E2EE local search","","Turning the opt-in off, Force reload and Clear search index delete the index","Source flow: E2EESEARCH-QA-004
 
-Each of the three delete paths leaves no indexed encrypted message on the computer, and search finds no encrypted message until the user opts in and adds a room again.","e2eesearch_qa_001_passed","- Screenshot of `Local search index` after steps 1, 4 and 6.
+Turning the opt-in off leaves no indexed encrypted message of the workspace and keeps the room list, so turning it on again indexes the same rooms. Force reload with the search box checked leaves no indexed encrypted message and an empty room list, so search finds no encrypted message until the user opts in and adds a room again. Clear search index removes the index of every workspace that is not open, and the open workspace builds its index again at once for the rooms in its list.","e2eesearch_qa_001_passed","- Screenshot of `Search index on this device` after steps 1, 4 and 6.
 - Screenshot of the `Keep your login session?` dialog with the search box
-  checked.","critical","high","actual","manual","classic","E2EESEARCH-QA-004,source:repo-qa,platform:macos,platform:windows,platform:linux,requires:e2eesearch_qa_001_passed","1. ""Make sure one room is indexed (E2EESEARCH-QA-001). In `App settings` > `Local search`, click the switch `Index my encrypted messages on this computer` to turn it off.""
+  checked.","critical","high","actual","manual","classic","E2EESEARCH-QA-004,source:repo-qa,platform:macos,platform:windows,platform:linux,requires:e2eesearch_qa_001_passed","1. ""Make sure that the room from E2EESEARCH-QA-001 is indexed. If flows 002 or 003 removed it from the room list, open the room, open the Search messages panel and click `Index this room`, then search for its word. Press Command+, on macOS or Ctrl+, on Windows and Linux to open `App settings`, and click `Encrypted message search` in the left list. Click the switch `Index encrypted messages on this computer` to turn it off.""
 2. ""In the room's Search messages panel, search for the word from E2EESEARCH-QA-001.""
 3. ""Turn the opt-in on again. If the panel shows `This room is not indexed`, click `Index this room`. Search for the word again.""
-4. ""Right-click the workspace tab (or the workspace icon in the left server list) and click `Force reload`. In the dialog `Keep your login session?`, check the box `Also turn off the local search of encrypted messages for this workspace, and delete its index`, then click `Delete login session`. Sign in again and unlock E2EE.""
+4. ""Right-click the workspace tab (or the workspace icon in the left server list) and click `Force reload`. In the dialog `Keep your login session?`, check the box `Turn off encrypted message search and delete its index`, then click `Delete login session`. Sign in again and unlock E2EE.""
 5. ""Turn the opt-in on and click `Index this room` in the panel. Confirm that the word is found. Then run `Force reload` again, leave the search box unchecked, and click `Keep login session`.""
-6. ""In `App settings` > `Local search`, click `Clear local search index`. In the dialog `Clear the local search index?`, click `Clear index`.""","1. ""Agent: Turn the opt-in off.""
+6. ""In `App settings` > `Encrypted message search`, click `Clear search index`. In the dialog `Clear search index`, click `Clear index`.""","1. ""Agent: Turn the opt-in off.""
 2. ""Known word
 Agent: Search.""
 3. ""Known word
@@ -83,28 +87,29 @@ Agent: Turn the opt-in on and search.""
 Agent: Run Force reload with the box checked and Delete login session.""
 5. ""Known word
 Agent: Run Force reload without the box and keep the session.""
-6. ""Agent: Clear the index and read the stats.""","1. ""The switch turns gray. `Local search index` no longer shows this workspace.""
+6. ""Agent: Clear the index and read the stats.""","1. ""The switch turns gray. `Search index on this device` no longer shows this workspace.""
 2. ""No encrypted result.""
-3. ""The box shows `This room is indexed` and the result shows. The app keeps the room list when the opt-in is off, so the room can be indexed again with no click.""
-4. ""The workspace reloads at the sign-in page. After sign-in, in `App settings` > `Local search`, the switch is off, the room list is empty and `Local search index` does not show this workspace.""
+3. ""The box shows `Room indexed` and the result shows. The app keeps the room list when the opt-in is off, so the room can be indexed again with no click.""
+4. ""The workspace reloads at the sign-in page. After sign-in, in `App settings` > `Encrypted message search`, the switch is off, the room list is empty and `Search index on this device` does not show this workspace.""
 5. ""After the reload, the switch is still on, the room is still indexed and the word is found.""
-6. ""Every workspace that is not open leaves `Local search index`. The open workspace builds its index again at once for the rooms in its list, so its count can go back to the same number in a few seconds."""
-"","1","E2EE local search","","Without a system keyring on Linux, local search is off and Settings explains why","Source flow: E2EESEARCH-QA-005
+6. ""Every workspace that is not open leaves `Search index on this device`. The open workspace builds its index again at once for the rooms in its list, so its count can go back to the same number in a few seconds."""
+"","1","E2EE local search","","Without a system keyring on Linux, encrypted message search is off and Settings explains why","Source flow: E2EESEARCH-QA-005
 
 While the keyring stays locked, no index opens and Settings shows the keyring warning. After the user unlocks the keyring and reloads the workspace, the index opens and search finds encrypted messages again.","e2eesearch_qa_001_passed
-linux_gnome_automatic_login","- Screenshot of the `Local search index` warning after step 4.
+linux_gnome_automatic_login","- Screenshot of the `Search index on this device` warning after step 4.
 - The log line of step 5.
 - Screenshot of the search result after step 8.
-- Screenshot of `Local search index` after step 9.","critical","high","actual","manual","classic","E2EESEARCH-QA-005,source:repo-qa,platform:linux,requires:e2eesearch_qa_001_passed,requires:linux_gnome_automatic_login","1. ""On the Linux computer where flow E2EESEARCH-QA-001 passed, open the GNOME `Settings` app from the app grid. Search for `Users` in its search field, open `Users` and turn on `Automatic Login`. Restart the computer. Do not unlock the keyring.""
-2. ""Start Rocket.Chat. Apply the web UI build again (README, Quick Start step 6). Open the workspace and the room that flow 001 indexed. Unlock E2EE if the app asks. If the system shows a prompt to unlock the keyring, leave it open and do not answer. Wait 15 seconds.""
+- Screenshot of `Search index on this device` after step 9.","critical","high","actual","manual","classic","E2EESEARCH-QA-005,source:repo-qa,platform:linux,requires:e2eesearch_qa_001_passed,requires:linux_gnome_automatic_login","1. ""On the Linux computer where flow E2EESEARCH-QA-001 passed, start Rocket.Chat and press Ctrl+, to open `App settings`. Click `Encrypted message search` in the left list. Make sure that `Indexed rooms` lists the room from flow 001. If flows 002 or 003 removed it, select it in the `Select an encrypted room` picker below `Indexed rooms` and click `Index room`. Quit Rocket.Chat. Open the GNOME `Settings` app from the app grid. Search for `Users` in its search field and open `Users`. Write down whether `Automatic Login` is on, then turn it on. Restart the computer. Do not unlock the keyring.""
+2. ""Start Rocket.Chat. Open the workspace and the room that flow 001 indexed. Unlock E2EE if the app asks. If the system shows a prompt to unlock the keyring, leave it open and do not answer. Wait 15 seconds.""
 3. ""Open the Search messages panel: at the right end of the room header, click the magnifier icon. Type the word that flow 001 found.""
-4. ""Press Ctrl+,. In the left list of the `App settings` window, click `Local search`. Scroll down to `Local search index`.""
+4. ""Press Ctrl+,. In the left list of the `App settings` window, click `Encrypted message search`. Scroll down to `Search index on this device`.""
 5. ""In the main window menu bar, click `Help`, then `Open Log Viewer`. Find the newest line that has the text `keychain cannot protect`.""
 6. ""Answer the keyring prompt. If it asks to unlock, type the login password. If it asks to choose a password for a new keyring (`Choose password for new keyring`, two fields), type a new password in both fields and click `Continue`. If no prompt is open, open the `Passwords and Keys` app and unlock the `Login` keyring.""
 7. ""Go back to the main window. Right-click the workspace in the sidebar, or its tab, and click `Reload`. Unlock E2EE if the app asks. Do not quit the app.""
 8. ""Open the Search messages panel again and search for the same word.""
-9. ""In `App settings` > `Local search`, look at `Local search index`.""","1. ""Ubuntu 24.04 with GNOME, automatic login on
-Agent: Restart and log in automatically.""
+9. ""In `App settings` > `Encrypted message search`, look at `Search index on this device`.""
+10. ""In the GNOME `Settings` app, open `Users` and set `Automatic Login` back to the state that you wrote down in step 1.""","1. ""Room from flow 001. Ubuntu 24.04 with GNOME, automatic login on
+Agent: Check the room list, then restart and log in automatically.""
 2. ""Room from flow 001
 Agent: Start the app and wait 15 seconds.""
 3. ""Word from flow 001
@@ -116,12 +121,167 @@ Agent: Answer the keyring prompt.""
 7. ""Agent: Reload the workspace from its context menu.""
 8. ""Word from flow 001
 Agent: Search and count the highlighted results.""
-9. ""Agent: Capture the Settings window.""","1. ""The desktop opens with no password. The login keyring is still locked.""
+9. ""Agent: Capture the Settings window.""
+10. ""State from step 1
+Agent: Restore Automatic Login.""","1. ""The room list has the room from flow 001. The desktop opens with no password. The login keyring is still locked.""
 2. ""The workspace opens. The keyring prompt can stay on the screen.""
 3. ""No encrypted message shows as a result.""
-4. ""Below the workspace URL, a warning reads `The system keyring did not answer in time, so local search is off for now. Unlock the keyring, or create it when the system asks, then reload the workspace.`""
+4. ""Below the workspace URL, a warning reads `The system keyring did not answer in time, so encrypted message search is off for now. Unlock the keyring, or create it when the system asks, then reload the workspace.`""
 5. ""One warning line reads `keychain cannot protect the index key, no index opened` with the reason `keychain-timeout`. The line has no message text, key or user id.""
 6. ""The keyring unlocks, or the new keyring exists and is unlocked.""
 7. ""The workspace reloads.""
 8. ""The encrypted message shows as a result, with the word highlighted.""
-9. ""The workspace row shows a message count above 0 and `Encrypted on disk`. No keyring warning shows."""
+9. ""The workspace row shows a message count above 0 and `Encrypted on disk`. No keyring warning shows.""
+10. ""`Automatic Login` has its state from before the flow."""
+"","1","E2EE local search","","Very long messages do not block the app or the search","Source flow: E2EESEARCH-QA-006
+
+While very long encrypted messages arrive, after a restart and during a search, the app reacts within 1 second, and the search finds each message.","e2eesearch_qa_001_passed
+second_account_in_browser
+encrypted_room_qa_long_text","- Screenshot of the results for `longmarks` and `zebra`.
+- The longest pause in steps 4 and 7, or a screen recording of these steps.","critical","high","actual","manual","classic","E2EESEARCH-QA-006,source:repo-qa,platform:macos,platform:windows,platform:linux,requires:e2eesearch_qa_001_passed,requires:second_account_in_browser,requires:encrypted_room_qa_long_text","1. ""In the desktop app, open the room `qa-long-text` in the left room list. At the right end of the room header, click the magnifier icon, or click the three-dot kebab button and then `Search messages`. In the box `This room is not indexed`, click `Index this room`. Press Command+, (macOS) or Ctrl+, (Windows, Linux), click `Encrypted message search` in the left list of the `App settings` window, and wait until `Indexed rooms` shows `All messages are indexed` below `qa-long-text`.""
+2. ""In the desktop app, click another room in the left room list, for example `general`.""
+3. ""In the browser of the second account, open the room `qa-long-text` and press F12 (Command+Option+I on macOS) to open the developer tools. Click the tab `Console`. Copy all of the file `qa/e2ee-search-mvp1/scripts/send-test-messages.js`, paste it in the console and press Enter. If the browser refuses the paste, type `allow pasting`, press Enter and paste again. Then run `await sendTestMessages('long-text')` and `await sendTestMessages('repeated-word')`.""
+4. ""While the messages arrive and for 10 seconds after that, click different rooms in the desktop app and open and close the `App settings` window.""
+5. ""Open the room `qa-long-text`, open the Search messages panel and search for each word: `longmarks`, `longkana`, `longjoined`, `longligature`, `longwords`.""
+6. ""Search for `zebra`.""
+7. ""Quit the app fully: Command+Q on macOS, or `File` > `Quit` on Windows and Linux. Start it again. Click different rooms in the first 30 seconds. Then search for `longmarks` and `zebra` again in `qa-long-text`.""","1. ""Empty encrypted room `qa-long-text` with both accounts
+Agent: Index the room and wait for the status.""
+2. ""Agent: Open another room.""
+3. ""Sets `long-text` and `repeated-word`
+Agent: Run both sets in the page of the second account.""
+4. ""Agent: Measure the longest pause of the main process. It stays below 1 second.""
+5. ""The five words
+Agent: Search and count the results.""
+6. ""`zebra`
+Agent: Search and measure the time.""
+7. ""Agent: Restart, measure the longest pause, and search.""","1. ""The room is in `Indexed rooms`.""
+2. ""The other room is open.""
+3. ""The console shows `long-text: done, 5 messages` and `repeated-word: done, 5 messages`.""
+4. ""Each click shows its result within 1 second. The mouse pointer does not become a wait cursor.""
+5. ""Each search shows `1 result found`, with the word highlighted in yellow.""
+6. ""`5 results found` shows within 2 seconds. Each preview has highlighted words.""
+7. ""The app reacts to each click. The searches show `1 result found` and `5 results found`."""
+"","1","E2EE local search","","A too long message id or username does not stop the index of a room","Source flow: E2EESEARCH-QA-007
+
+All other messages of the room are found, before and after the message with the too long value and after a restart.","e2eesearch_qa_001_passed
+second_account_in_browser
+encrypted_room_qa_ids","- Screenshot of the results for `oldword` before and after the restart.","major","high","actual","manual","classic","E2EESEARCH-QA-007,source:repo-qa,platform:macos,platform:windows,platform:linux,requires:e2eesearch_qa_001_passed,requires:second_account_in_browser,requires:encrypted_room_qa_ids","1. ""In the browser of the second account, open the room `qa-ids` and press F12 (Command+Option+I on macOS) to open the developer tools. Click the tab `Console`. Copy all of the file `qa/e2ee-search-mvp1/scripts/send-test-messages.js`, paste it in the console and press Enter. If the browser refuses the paste, type `allow pasting`, press Enter and paste again. Then run, in this order: `await sendTestMessages('old-messages')`, `await sendTestMessages('long-id')`, `await sendTestMessages('long-username')`.""
+2. ""In the desktop app, open the room `qa-ids` in the left room list. At the right end of the room header, click the magnifier icon, or click the three-dot kebab button and then `Search messages`. In the box `This room is not indexed`, click `Index this room`. Press Command+, (macOS) or Ctrl+, (Windows, Linux), click `Encrypted message search` in the left list of the `App settings` window, and wait until `Indexed rooms` shows `All messages are indexed` below `qa-ids`.""
+3. ""In the Search messages panel of `qa-ids`, search for `oldword`.""
+4. ""Search for `newid`, then for `newname`.""
+5. ""Search for `badname`, then for `badid`.""
+6. ""Quit the app fully: Command+Q on macOS, or `File` > `Quit` on Windows and Linux. Start it again, open `qa-ids` and search for `oldword` again.""","1. ""Encrypted room `qa-ids` that is not indexed yet. The last set changes the username of the second account for a moment.
+Agent: Run the three sets in the page of the second account.""
+2. ""Agent: Index the room and wait for the status.""
+3. ""`oldword`
+Agent: Search and count the results.""
+4. ""`newid`, `newname`
+Agent: Search and count the results.""
+5. ""`badname`, `badid`
+Agent: Search and count the results.""
+6. ""`oldword`
+Agent: Restart and search.""","1. ""The console shows 22, 4 and 3 messages. After that, the second account has its normal username again.""
+2. ""`qa-ids` shows `All messages are indexed`.""
+3. ""`22 results found`.""
+4. ""`3 results found` for each word.""
+5. ""`badname`: `1 result found`. `badid`: `No results found`, because the app leaves out a message with a too long id.""
+6. ""`22 results found`. The box shows `Room indexed`."""
+"","1","E2EE local search","","The preview of a long message shows and marks the right words","Source flow: E2EESEARCH-QA-008
+
+The preview shows the place with the most words of the search and marks exactly the found words, in each script.","e2eesearch_qa_001_passed
+second_account_in_browser
+encrypted_room_qa_previews","- Screenshot of the result of each search.","minor","medium","actual","manual","classic","E2EESEARCH-QA-008,source:repo-qa,platform:macos,platform:windows,platform:linux,requires:e2eesearch_qa_001_passed,requires:second_account_in_browser,requires:encrypted_room_qa_previews","1. ""In the browser of the second account, open the room `qa-previews` and press F12 (Command+Option+I on macOS) to open the developer tools. Click the tab `Console`. Copy all of the file `qa/e2ee-search-mvp1/scripts/send-test-messages.js`, paste it in the console and press Enter. If the browser refuses the paste, type `allow pasting`, press Enter and paste again. Then run `await sendTestMessages('previews')`. The console also shows the search text of step 8. Copy that text.""
+2. ""In the desktop app, open the room `qa-previews` in the left room list. At the right end of the room header, click the magnifier icon, or click the three-dot kebab button and then `Search messages`. In the box `This room is not indexed`, click `Index this room`. Press Command+, (macOS) or Ctrl+, (Windows, Linux), click `Encrypted message search` in the left list of the `App settings` window, and wait until `Indexed rooms` shows `All messages are indexed` below `qa-previews`.""
+3. ""In the Search messages panel, search for `cat cats`.""
+4. ""Search for `μάθημα`.""
+5. ""Search for `alpha beta`.""
+6. ""Search for `giraffe`.""
+7. ""Search for `회의일정`.""
+8. ""Paste the search text from step 1 in the search field.""","1. ""Set `previews`, encrypted room `qa-previews`
+Agent: Run the set and keep the search text of step 8.""
+2. ""Agent: Index the room and wait for the status.""
+3. ""`cat cats`
+Agent: Compare the end of the preview and the marked words.""
+4. ""Greek word with an accent
+Agent: Compare the marked word.""
+5. ""`alpha beta`
+Agent: Compare the marked words.""
+6. ""`giraffe`
+Agent: Compare the marked word.""
+7. ""Korean word
+Agent: Compare the marked word.""
+8. ""One Greek letter with 33 accents
+Agent: Search with the text from the console.""","1. ""The console shows `previews: done, 6 messages`.""
+2. ""`qa-previews` shows `All messages are indexed`.""
+3. ""`1 result found`. The preview ends with `the cat cats`, with both words in yellow.""
+4. ""`1 result found`. The preview ends with `μάθημα` in yellow. It does not mark `μαθημα`, the word with no accent.""
+5. ""`1 result found`. The preview shows `alpha`, a row of `x`, and `beta`. Both words are in yellow.""
+6. ""`1 result found`. The preview shows `giraffe` in yellow, after characters with many accents.""
+7. ""`1 result found`. The preview shows the whole word in yellow, not separate letters.""
+8. ""`1 result found`, with the letter in yellow."""
+"","1","E2EE local search","","Deleted messages and left rooms leave the search","Source flow: E2EESEARCH-QA-009
+
+A message that was deleted while the app was closed is not found, the other messages stay, and a room that the user leaves has no messages in the index.","e2eesearch_qa_001_passed
+second_account_in_browser
+encrypted_rooms_qa_deleted_and_qa_leave","- Screenshot of the `delword` results before and after the restart.
+- Screenshot of `Search index on this device` before and after step 7.","critical","high","actual","manual","classic","E2EESEARCH-QA-009,source:repo-qa,platform:macos,platform:windows,platform:linux,requires:e2eesearch_qa_001_passed,requires:second_account_in_browser,requires:encrypted_rooms_qa_deleted_and_qa_leave","1. ""In the desktop app, open the room `qa-deleted` in the left room list. At the right end of the room header, click the magnifier icon, or click the three-dot kebab button and then `Search messages`. In the box `This room is not indexed`, click `Index this room`. Press Command+, (macOS) or Ctrl+, (Windows, Linux), click `Encrypted message search` in the left list of the `App settings` window, and wait until `Indexed rooms` shows `All messages are indexed` below `qa-deleted`. Do the same for `qa-leave`.""
+2. ""In the browser of the second account, open the room `qa-deleted` and press F12 (Command+Option+I on macOS) to open the developer tools. Click the tab `Console`. Copy all of the file `qa/e2ee-search-mvp1/scripts/send-test-messages.js`, paste it in the console and press Enter. If the browser refuses the paste, type `allow pasting`, press Enter and paste again. Then run `await sendTestMessages('before-close')`. Open the room `qa-leave` in the browser with a click in its room list, so that the page does not load again, and run `await sendTestMessages('old-messages')`.""
+3. ""In the desktop app, open the Search messages panel of `qa-deleted` and search for `delword`.""
+4. ""Quit the app fully: Command+Q on macOS, or `File` > `Quit` on Windows and Linux.""
+5. ""In the browser of the second account, open `qa-deleted` and run `await sendTestMessages('while-closed')` in the same console.""
+6. ""Start the desktop app. Wait 1 minute, or longer when many rooms are in `Indexed rooms` (see Notes). Search for `delword` in `qa-deleted`.""
+7. ""Press Command+, (macOS) or Ctrl+, (Windows, Linux), click `Encrypted message search` in the left list, and read the message count in `Search index on this device`. In the main window, open `qa-leave`. In the room header, click the three-dot kebab button, then `Room information`. Below the room picture, click the three-dot button at the right of `Hide`, then `Leave`. In the dialog `Are you sure?`, click `Leave`. Wait 10 seconds and read the count again.""","1. ""Encrypted rooms `qa-deleted` and `qa-leave`. The user of the desktop app is not the owner of `qa-leave`.
+Agent: Index both rooms and wait for the status.""
+2. ""Sets `before-close` and `old-messages`
+Agent: Run one set in each room.""
+3. ""`delword`
+Agent: Search and count the results.""
+4. ""Agent: Quit the app.""
+5. ""Set `while-closed`: deletes `delword 1`, `delword 2` and the message with the too long id
+Agent: Run the set while the app is closed.""
+6. ""`delword`
+Agent: Search each 10 seconds until 3 results show, for at most 5 minutes.""
+7. ""Agent: Leave the room and compare the counts.""","1. ""Both rooms show `All messages are indexed`.""
+2. ""The console shows 6 and 22 messages.""
+3. ""`5 results found`. The sixth message has a too long id, so the app leaves it out.""
+4. ""The app is closed.""
+5. ""The console shows `while-closed: done, 3 messages`. The three messages are gone from the room.""
+6. ""`3 results found`: `delword 3`, `delword 4` and `delword 5`.""
+7. ""The room goes away from the left room list. The count drops by 22. In `Indexed rooms`, the row of the room reads `You are no longer a room member`."""
+"","1","E2EE local search","","Messages stay readable and searchable after a room key reset","Source flow: E2EESEARCH-QA-010
+
+Messages that arrive before the app has the new room key become readable with no reload, and the search finds the old and the new messages.","e2eesearch_qa_001_passed
+second_account_in_browser
+encrypted_room_qa_reset_owned_by_second_account","- Screenshot of the last messages of the room after step 4.
+- Screenshot of the results for `resetword`.","major","medium","actual","manual","classic","E2EESEARCH-QA-010,source:repo-qa,platform:macos,platform:windows,platform:linux,requires:e2eesearch_qa_001_passed,requires:second_account_in_browser,requires:encrypted_room_qa_reset_owned_by_second_account","1. ""In the browser of the second account, open the room `qa-reset` and press F12 (Command+Option+I on macOS) to open the developer tools. Click the tab `Console`. Copy all of the file `qa/e2ee-search-mvp1/scripts/send-test-messages.js`, paste it in the console and press Enter. If the browser refuses the paste, type `allow pasting`, press Enter and paste again. Then run `await sendTestMessages('old-messages')`.""
+2. ""In the desktop app, open the room `qa-reset` in the left room list. At the right end of the room header, click the magnifier icon, or click the three-dot kebab button and then `Search messages`. In the box `This room is not indexed`, click `Index this room`. Press Command+, (macOS) or Ctrl+, (Windows, Linux), click `Encrypted message search` in the left list of the `App settings` window, and wait until `Indexed rooms` shows `All messages are indexed` below `qa-reset`.""
+3. ""In the browser console, type `await sendTestMessages('reset-key')` but do not press Enter yet. In the desktop app, right-click the workspace in the sidebar, or its tab, and click `Reload`. Press Enter in the browser console at once, while the workspace loads.""
+4. ""In the desktop app, open `qa-reset` and wait 15 seconds. Do not reload.""
+5. ""Open the Search messages panel and search for `resetword`, then for `oldword`.""","1. ""Encrypted room `qa-reset`. The second account is its owner.
+Agent: Run the set in the page of the second account.""
+2. ""Agent: Index the room and wait for the status.""
+3. ""Set `reset-key`: resets the room key and sends 3 messages
+Agent: Start the reload and run the set less than 1 second later.""
+4. ""Agent: Read the last 3 messages.""
+5. ""`resetword`, `oldword`
+Agent: Search and count the results.""","1. ""The console shows `old-messages: done, 22 messages`.""
+2. ""`qa-reset` shows `All messages are indexed`.""
+3. ""The console shows `reset-key: done, 3 messages`.""
+4. ""The messages `resetword 1`, `resetword 2` and `resetword 3` show as normal text at the end of the room.""
+5. ""`3 results found`, then `22 results found`."""
+"","1","E2EE local search","","The history depth starts at 1 month","Source flow: E2EESEARCH-QA-011
+
+The setting refuses 0 and keeps its last value, and its text does not mention 0.","e2eesearch_qa_001_passed
+desktop_build_with_pull_request_3832","- Screenshot of the field after steps 2 and 3.","minor","medium","actual","manual","classic","E2EESEARCH-QA-011,source:repo-qa,platform:macos,platform:windows,platform:linux,requires:e2eesearch_qa_001_passed,requires:desktop_build_with_pull_request_3832","1. ""Press Command+, (macOS) or Ctrl+, (Windows, Linux). In the left list of the `App settings` window, click `Encrypted message search`. Scroll down to `Indexing of old messages` and read the text below `History depth (months)`.""
+2. ""Click in the field below that text, select its value, type `0` and press Tab.""
+3. ""Type `1` in the same field and press Tab. Click `General` in the left list, then click `Encrypted message search` again.""
+4. ""Type `12` in the field and press Tab, to restore the default.""","1. ""Agent: Capture the text.""
+2. ""`0`
+Agent: Type 0 and read the value after the field loses the focus.""
+3. ""`1`
+Agent: Read the saved value.""
+4. ""`12`
+Agent: Restore the value.""","1. ""The text gives the default of 12 months. It does not say that 0 indexes only new messages.""
+2. ""The field goes back to its last value, for example `12`.""
+3. ""The field shows `1`.""
+4. ""The field shows `12`."""

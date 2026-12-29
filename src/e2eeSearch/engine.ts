@@ -125,11 +125,16 @@ const SNIPPET_BEFORE = 40;
 const SNIPPET_LENGTH = 120;
 const MAX_SNIPPET_MATCHES = 1000;
 
-// Drops the accents that the index drops: only those of the letters A to Z. Each
-// character stays one character, so a place in the result is the same place in
-// the text.
+// The separate accents that the index skips. SQLite gave this list, from a check
+// of all code points. It keeps the other accents as a part of the word.
+const SKIPPED_ACCENTS =
+  '[\\u0300-\\u0304\\u0306-\\u030C\\u030F\\u0311\\u031B\\u0323-\\u0328\\u032D\\u032E\\u0330\\u0331]*';
+
+// Drops the accents that the index drops: only those of the letters A to Z, and
+// not that of U+01E0 and U+01E1. Each character stays one character, so a place
+// in the result is the same place in the text.
 const dropAccents = (text: string): string =>
-  text.replace(/[\u00C0-\u024F\u1E00-\u1EFF]/g, (char) => {
+  text.replace(/[\u00C0-\u01DF\u01E2-\u024F\u1E00-\u1EFF]/g, (char) => {
     const letter = char.normalize('NFD')[0];
     return /[a-z]/i.test(letter) ? letter : char;
   });
@@ -138,12 +143,14 @@ const dropAccents = (text: string): string =>
 // the place with the most different words of the query, among the first matches.
 const longSnippet = (body: string, query: string): string => {
   const text = dropAccents(body);
-  // A separate accent can stand after each letter, and the index skips it.
-  const words = queryWords(query).map((word) =>
-    Array.from(
-      dropAccents(word).replace(/[\u0300-\u036F]/g, ''),
-      (char) => `${char}[\\u0300-\\u036F]*`
-    ).join('')
+  // A skipped accent can stand before the word and after each letter.
+  const words = queryWords(query).map(
+    (word) =>
+      SKIPPED_ACCENTS +
+      Array.from(
+        dropAccents(word).replace(new RegExp(SKIPPED_ACCENTS, 'g'), ''),
+        (char) => `${char}${SKIPPED_ACCENTS}`
+      ).join('')
   );
   const wordChar = '[[\\p{L}\\p{N}\\p{M}\\p{Co}]--[\\uFE0E\\uFE0F]]';
   const pattern = new RegExp(
@@ -160,7 +167,7 @@ const longSnippet = (body: string, query: string): string => {
     starts.forEach((word, i) => {
       if (word.test(match[0])) lastSeen[i] = match.index;
     });
-    const near = lastSeen.filter((at) => at > match.index - SNIPPET_LENGTH / 2);
+    const near = lastSeen.filter((at) => at > match.index - SNIPPET_LENGTH);
     if (near.length > most) {
       most = near.length;
       start = Math.min(...near);

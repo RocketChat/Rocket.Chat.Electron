@@ -331,6 +331,29 @@ describe('e2eeSearch engine', () => {
       );
     });
 
+    it('counts the words of the query that the snippet has room for', () => {
+      const place = `alpha ${'x'.repeat(60)} beta`;
+      engine.upsert([doc({ id: 'long', body: `alpha ${filler} ${place}` })]);
+      expect(snippetOf(engine.search({ text: 'alpha beta' }))).toMatch(
+        /<mark>alpha<\/mark> x{60} <mark>beta<\/mark>$/
+      );
+    });
+
+    it.each([
+      ['an accent before the word', 'cat', '\u0301cat', true],
+      ['an accent that the index keeps', 'cat', 'c\u0305at', false],
+      ['a letter that the index keeps', 'aq', '\u01E1q', false],
+    ])('marks %s like the index', (_, text, word, marked) => {
+      engine.upsert([
+        doc({ id: 'short', body: `${text} ${word}` }),
+        doc({ id: 'long', body: `${filler} ${text} ${word}` }),
+      ]);
+      const end = `<mark>${text}</mark> ${marked ? `<mark>${word}</mark>` : word}`;
+      const hits = engine.search({ text });
+      expect(snippetOf(hits, 'short')).toBe(end);
+      expect(snippetOf(hits)?.endsWith(` ${end}`)).toBe(true);
+    });
+
     it('skips the accents of the same scripts as the index', () => {
       engine.upsert([
         doc({ id: 'long', body: `μαθημα и ${filler} μάθημα й São` }),

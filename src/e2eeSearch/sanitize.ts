@@ -15,10 +15,12 @@ const HAS_LETTER = new RegExp('[\\p{L}\\p{N}\\p{Co}]', 'u');
 // A word, in parts of at most 128 characters, or the white space between words.
 // A part does not end before a character that joins the text before it: a mark,
 // a Korean vowel or final consonant in each of its forms, a Kirat Rai vowel.
-const KOREAN_JOINING =
-  '\\u1160-\\u11FF\\u3133\\u3135\\u3136\\u313A-\\u313F\\u314F-\\u3163\\uFFA3\\uFFA5\\uFFA6\\uFFAA-\\uFFAF\\uFFC2-\\uFFDC';
+// Only a run of more than 32 of them is cut, always at the same place in the
+// run, so the same word has the same form in a message and in a query.
+const JOINING =
+  '\\p{M}\\u1160-\\u11FF\\u3133\\u3135\\u3136\\u313A-\\u313F\\u314F-\\u3163\\uFFA3\\uFFA5\\uFFA6\\uFFAA-\\uFFAF\\uFFC2-\\uFFDC\\uFF9E\\uFF9F\\u{16D67}\\u{16D68}';
 const TEXT_PART = new RegExp(
-  `\\S{1,96}[\\p{M}${KOREAN_JOINING}\\uFF9E\\uFF9F\\u{16D67}\\u{16D68}]{0,32}|\\s+`,
+  `[^\\s${JOINING}]{1,96}[${JOINING}]{0,32}|[${JOINING}]{1,32}|\\s+`,
   'gu'
 );
 

@@ -127,8 +127,8 @@ const MAX_SNIPPET_MATCHES = 1000;
 
 // The separate accents that the index skips. SQLite gave this list, from a check
 // of all code points. It keeps the other accents as a part of the word.
-const SKIPPED_ACCENTS =
-  '[\\u0300-\\u0304\\u0306-\\u030C\\u030F\\u0311\\u031B\\u0323-\\u0328\\u032D\\u032E\\u0330\\u0331]*';
+const SKIPPED_ACCENT =
+  '[\\u0300-\\u0304\\u0306-\\u030C\\u030F\\u0311\\u031B\\u0323-\\u0328\\u032D\\u032E\\u0330\\u0331]';
 
 // Drops the accents that the index drops: only those of the letters A to Z, and
 // not that of U+01E0 and U+01E1. Each character stays one character, so a place
@@ -143,18 +143,18 @@ const dropAccents = (text: string): string =>
 // the place with the most different words of the query, among the first matches.
 const longSnippet = (body: string, query: string): string => {
   const text = dropAccents(body);
-  // A skipped accent can stand before the word and after each letter.
-  const words = queryWords(query).map(
-    (word) =>
-      SKIPPED_ACCENTS +
-      Array.from(
-        dropAccents(word).replace(new RegExp(SKIPPED_ACCENTS, 'g'), ''),
-        (char) => `${char}${SKIPPED_ACCENTS}`
-      ).join('')
+  const plainWords = queryWords(query).map((word) =>
+    dropAccents(word).replace(new RegExp(SKIPPED_ACCENT, 'g'), '').toLowerCase()
+  );
+  // Skipped accents can stand after each letter.
+  const words = [...new Set(plainWords)].map((word) =>
+    Array.from(word, (char) => `${char}${SKIPPED_ACCENT}*`).join('')
   );
   const wordChar = '[[\\p{L}\\p{N}\\p{M}\\p{Co}]--[\\uFE0E\\uFE0F]]';
+  // Skipped accents can also stand before the word. A match starts at its first
+  // letter, so that a long run of them does not fill the snippet.
   const pattern = new RegExp(
-    `(?<!${wordChar})(?:${words.join('|')})${wordChar}*`,
+    `(?!${SKIPPED_ACCENT})(?<![${wordChar}--${SKIPPED_ACCENT}]${SKIPPED_ACCENT}*)(?:${words.join('|')})${wordChar}*`,
     'giv'
   );
   const starts = words.map((word) => new RegExp(`^${word}`, 'iv'));
@@ -167,7 +167,11 @@ const longSnippet = (body: string, query: string): string => {
     starts.forEach((word, i) => {
       if (word.test(match[0])) lastSeen[i] = match.index;
     });
-    const near = lastSeen.filter((at) => at > match.index - SNIPPET_LENGTH);
+    // The words that fit in one snippet with the whole of this match.
+    const length = Math.min(match[0].length, SNIPPET_LENGTH);
+    const near = lastSeen.filter(
+      (at) => at >= match.index + length - SNIPPET_LENGTH
+    );
     if (near.length > most) {
       most = near.length;
       start = Math.min(...near);

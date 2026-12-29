@@ -245,6 +245,16 @@ describe('e2eeSearch engine', () => {
       expect(storedBody('jamo')).toBe(word.normalize('NFKC'));
     });
 
+    it('finds a word with a long run of accents at each place of a cut', () => {
+      const word = `α${'\u0315'.repeat(32)}\u0300`;
+      engine.upsert(
+        Array.from({ length: 100 }, (_, i) =>
+          doc({ id: `run${i}`, body: `${'x'.repeat(i + 30)}.${word}` })
+        )
+      );
+      expect(engine.search({ text: word, limit: 100 })).toHaveLength(100);
+    });
+
     it('does not cut a character in half at the limit of a body', () => {
       // NFKC turns U+FDFA into 18 characters, so the cut comes after it.
       const grown = '\uFDFA'.repeat(3640);
@@ -340,18 +350,53 @@ describe('e2eeSearch engine', () => {
     });
 
     it.each([
-      ['an accent before the word', 'cat', '\u0301cat', true],
-      ['an accent that the index keeps', 'cat', 'c\u0305at', false],
-      ['a letter that the index keeps', 'aq', '\u01E1q', false],
+      [
+        'a word that the query repeats',
+        'alpha Alpha beta gamma',
+        'alpha',
+        'beta</mark> <mark>gamma',
+      ],
+      [
+        'a word that the end of the snippet cuts',
+        'alpha cat',
+        `alpha ${'x'.repeat(111)} cat`,
+        'alpha</mark> <mark>cat',
+      ],
+    ])('does not count %s', (_, text, first, best) => {
+      const place = best.replace(/<.*>/, ' ');
+      engine.upsert([doc({ id: 'long', body: `${first} ${filler} ${place}` })]);
+      const snippet = snippetOf(engine.search({ text }));
+      expect(snippet.endsWith(`<mark>${best}</mark>`)).toBe(true);
+    });
+
+    it('shows a word that many accents stand before', () => {
+      const body = `${filler}${'\u0301'.repeat(200)}cat`;
+      engine.upsert([doc({ id: 'long', body })]);
+      expect(snippetOf(engine.search({ text: 'cat' }))).toMatch(
+        /<mark>cat<\/mark>$/
+      );
+    });
+
+    it.each([
+      [
+        'an accent before the word',
+        'cat',
+        '\u0301cat',
+        '\u0301<mark>cat</mark>',
+      ],
+      ['an accent that the index keeps', 'cat', 'c\u0305at', 'c\u0305at'],
+      ['a letter that the index keeps', 'aq', '\u01E1q', '\u01E1q'],
     ])('marks %s like the index', (_, text, word, marked) => {
       engine.upsert([
         doc({ id: 'short', body: `${text} ${word}` }),
         doc({ id: 'long', body: `${filler} ${text} ${word}` }),
       ]);
-      const end = `<mark>${text}</mark> ${marked ? `<mark>${word}</mark>` : word}`;
+      const end = `<mark>${text}</mark> ${marked}`;
       const hits = engine.search({ text });
-      expect(snippetOf(hits, 'short')).toBe(end);
-      expect(snippetOf(hits)?.endsWith(` ${end}`)).toBe(true);
+      // Only the mark of a short message holds the accent before the word.
+      const short = snippetOf(hits, 'short');
+      expect(short.replace('<mark>\u0301', '\u0301<mark>')).toBe(end);
+      expect(snippetOf(hits).endsWith(` ${end}`)).toBe(true);
     });
 
     it('skips the accents of the same scripts as the index', () => {

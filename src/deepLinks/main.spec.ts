@@ -2106,6 +2106,7 @@ describe('deepLinks/main.ts', () => {
         ['no workspace', 'room?path=channel/general'],
         ['a login', 'auth?host=chat.example.com&token=abc&userId=123'],
         ['a call', 'conference?host=chat.example.com&path=conference/abc'],
+        ['a room without a path', 'room?host=chat.example.com&rid=abc'],
         ['an unknown action', 'help?host=chat.example.com'],
       ])('leaves a link to %s alone', (_name, link) => {
         expect(

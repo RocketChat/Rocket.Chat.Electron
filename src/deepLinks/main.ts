@@ -545,6 +545,7 @@ const openInWorkspace = (link: string, pageUrl: string): boolean => {
   if (
     !address ||
     !/^(room|invite)$/.test(deepLink.action) ||
+    !deepLink.args.get('path') ||
     parseServerUrl(pageUrl)?.origin !== new URL(address).origin
   ) {
     return false;

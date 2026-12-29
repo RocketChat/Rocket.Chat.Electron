@@ -94,9 +94,10 @@ core).
 - The index keeps the NFKC form of the text, and the query uses the same
   form. So `ＯＫ` and `OK` find the same messages. Snippets show the NFKC form
   (`x²` shows as `x2`).
-- NFKC runs in the worker process, never in the main process, and on at most
-  128 characters at a time. Some texts make one long call take seconds, for
-  example a long run of combining marks.
+- NFKC of message text runs in the worker process, never in the main process.
+  The main process normalizes only the query text, to count its words.
+- One NFKC call gets at most 128 characters. Some texts make one long call take
+  seconds, for example a long run of combining marks.
 - A hit in a message over 1 KB gets its snippet from the engine
   (`longSnippet`), not from FTS5. The time of the FTS5 `snippet()` grows with
   the square of the matches in one message.

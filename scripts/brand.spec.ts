@@ -642,6 +642,14 @@ describe('modules of a brand bundle', () => {
     );
   });
 
+  it('keeps the pattern that finds our name in a text from the network', () => {
+    const { loadSource } = loadBrand(createBrand());
+
+    expect(loadSource(path.join(root, 'src/utils/brandName.ts'))).toContain(
+      'replace(/Rocket\\.Chat/g, () => productName)'
+    );
+  });
+
   it('leaves files outside src alone', () => {
     const { loadSource } = loadBrand(createBrand());
 

@@ -15,6 +15,16 @@ import type {
 } from '../ui/main/serverView/uiPreview';
 import type { SystemIdleState } from '../userPresence/common';
 
+export type RoomConferenceRequest = {
+  url: string;
+  requireWorkspaceSession: true;
+};
+
+export type VideoCallWindowOpenOptions = {
+  providerName?: string;
+  requireWorkspaceSession?: boolean;
+};
+
 type ChannelToArgsMap = {
   'redux/get-initial-state': () => unknown;
   'redux/action-dispatched': (action: AnyAction) => void;
@@ -43,12 +53,13 @@ type ChannelToArgsMap = {
   'ui-preview/refresh': (input: string) => UiPreviewHistoryResult;
   'server-view/ready': () => void;
   'server-view/open-url-on-browser': (url: string) => void;
-  'server-view/take-pending-conference': () => string | null;
+  'server-view/take-pending-conference': () =>
+    | string
+    | RoomConferenceRequest
+    | null;
   'video-call-window/open-window': (
     url: string,
-    options?: {
-      providerName?: string;
-    }
+    options?: VideoCallWindowOpenOptions
   ) => void;
   'video-call-window/open-url': (url: string) => void;
   'video-call-window/open-in-main-window': (path: string) => void;

@@ -8,9 +8,17 @@ import { openInternalVideoChatWindow } from './internalVideoChatWindow';
 // `/conference/:id` is the Pexip provider's embedded call page, which needs the
 // Pexip session sharing to load signed in.
 const openPendingConference = async (): Promise<void> => {
-  const url = await invoke('server-view/take-pending-conference');
-  if (url) {
-    openInternalVideoChatWindow(url, { providerName: 'pexip' });
+  // A failed pull can leave work queued without another notification.
+  const request = await invoke('server-view/take-pending-conference').catch(
+    () => invoke('server-view/take-pending-conference')
+  );
+  if (typeof request === 'string') {
+    openInternalVideoChatWindow(request, { providerName: 'pexip' });
+  } else if (request) {
+    openInternalVideoChatWindow(request.url, {
+      providerName: 'pexip',
+      requireWorkspaceSession: request.requireWorkspaceSession,
+    });
   }
 };
 

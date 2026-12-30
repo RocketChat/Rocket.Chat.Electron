@@ -1,4 +1,4 @@
-import type { WebContents } from 'electron';
+import type { BrowserWindow, WebContents } from 'electron';
 
 import type { ScreenPickerProvider } from '../screenPicker/types';
 
@@ -23,6 +23,10 @@ jest.mock('../../ui/main/rootWindow', () => ({
 // it electron-log. jest.resetModules() loads electron-log again, and its
 // second ipcMain handler registration throws.
 jest.mock('../../ui/main/dialogs', () => ({}));
+
+jest.mock('../../ui/main/serverView/conversationWindow', () => ({
+  isConversationWindow: jest.fn(),
+}));
 
 jest.mock('../../utils/browserLauncher', () => ({
   openExternal: jest.fn(),
@@ -115,6 +119,24 @@ describe('setupServerViewDisplayMedia — cache warming gate', () => {
   beforeEach(() => {
     jest.resetModules();
     jest.clearAllMocks();
+  });
+
+  it('denies screen sharing from detached rooms routed through a shared call session', async () => {
+    const { handleServerViewDisplayMediaRequest } = await import(
+      '../serverViewScreenSharing'
+    );
+    const { isConversationWindow } = await import(
+      '../../ui/main/serverView/conversationWindow'
+    );
+    jest.mocked(isConversationWindow).mockReturnValueOnce(true);
+    const callback = jest.fn();
+
+    handleServerViewDisplayMediaRequest(callback, {
+      webContents: {},
+    } as BrowserWindow);
+
+    expect(callback).toHaveBeenCalledWith(null);
+    expect(detectPickerType).not.toHaveBeenCalled();
   });
 
   it('skips the cache warm-up for portal provider (Linux/Wayland)', async () => {

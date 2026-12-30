@@ -192,6 +192,7 @@ type FakeWC = {
 };
 
 type FakeBW = {
+  close: jest.Mock;
   webContents: FakeWC;
   loadFile: jest.Mock;
   listeners: Record<string, Array<(...a: any[]) => void>>;
@@ -636,6 +637,48 @@ describe('videoCallWindow/ipc — PR #3359 hardening', () => {
     expect(createdWindows).toHaveLength(2);
     // The LAST open wins: loadFile carried the second URL.
     expect(createdWindows[1].loadFileQuery.url).toBe('https://meet.example/b');
+  });
+
+  it('keeps an existing call when a queued room request loses its workspace', async () => {
+    const caller = makeCallerWc(42);
+    const workspace = 'https://server.example/';
+    getServerUrlByWebContentsId.mockReturnValue(workspace);
+    const { openWindow } = await loadModule();
+
+    const deferred = makeDeferred();
+    rootWindowDeferred = deferred;
+    const first = openWindow(caller, 'https://meet.example/active');
+    await flushPromises();
+    const room = openWindow(caller, `${workspace}conference/room`, {
+      providerName: 'pexip',
+      requireWorkspaceSession: true,
+    });
+
+    getServerUrlByWebContentsId.mockReturnValue(undefined);
+    rootWindowDeferred = null;
+    deferred.resolve(fakeRootWindow);
+    await first;
+    await room;
+
+    expect(createdWindows).toHaveLength(1);
+    expect(createdWindows[0].close).not.toHaveBeenCalled();
+  });
+
+  it('opens a live room request in its original workspace partition', async () => {
+    const workspace = 'https://server.example/';
+    getServerUrlByWebContentsId.mockReturnValue(workspace);
+    const { openWindow } = await loadModule();
+    const url = `${workspace}conference/room`;
+
+    await open(openWindow, makeCallerWc(42), url, {
+      providerName: 'pexip',
+      requireWorkspaceSession: true,
+    });
+
+    expect(createdWindows).toHaveLength(1);
+    expect(createdWindows[0].loadFileQuery).toEqual(
+      expect.objectContaining({ url, partition: `persist:${workspace}` })
+    );
   });
 
   // -------------------------------------------------------------------------
@@ -1226,6 +1269,14 @@ describe('videoCallWindow/ipc — PR #3359 hardening', () => {
     const eventAfterOpen = { returnValue: undefined as unknown };
     listener(eventAfterOpen);
     expect(eventAfterOpen.returnValue).toBe('jitsi');
+
+    const previous = createdWindows[0];
+    previous.close.mockImplementation(() => fire(previous.listeners, 'closed'));
+    await open(openWindow, makeCallerWc(1), 'https://meet.example/other', {
+      providerName: 'pexip',
+    });
+    listener(eventAfterOpen);
+    expect(eventAfterOpen.returnValue).toBe('pexip');
   });
 
   // -------------------------------------------------------------------------
@@ -1245,6 +1296,23 @@ describe('videoCallWindow/ipc — PR #3359 hardening', () => {
       expect(createdWindows).toHaveLength(1); // not recreated
       expect(win.close).not.toHaveBeenCalled();
       expect(win.show).toHaveBeenCalledTimes(1);
+      expect(win.focus).toHaveBeenCalledTimes(1);
+    });
+
+    it('refuses another workspace’s room request and focuses the owner’s call', async () => {
+      getServerUrlByWebContentsId.mockImplementation((id: number) =>
+        id === 1 ? 'https://a.example' : 'https://b.example'
+      );
+      const { openWindow } = await loadModule();
+      const url = 'https://meet.example/conference/shared';
+      const options = { requireWorkspaceSession: true };
+      await open(openWindow, makeCallerWc(1), url, options);
+      const win = createdWindows[0] as unknown as FakeBrowserWindow;
+      await open(openWindow, makeCallerWc(2), url, options);
+      expect(win.close).not.toHaveBeenCalled();
+      expect(win.focus).not.toHaveBeenCalled();
+      expect(createdWindows).toHaveLength(1);
+      await open(openWindow, makeCallerWc(1), url, options);
       expect(win.focus).toHaveBeenCalledTimes(1);
     });
 

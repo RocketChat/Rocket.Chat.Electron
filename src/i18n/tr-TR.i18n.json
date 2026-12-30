@@ -12,6 +12,7 @@
     "copyLinkAddress": "Bağlantı adresini kopyala",
     "copyLinkText": "Bağlantı metnini kopyala",
     "openLink": "Bağlantıyı aç",
+    "openConversationInNewWindow": "Sohbeti yeni pencerede aç",
     "saveImageAs": "Görseli farklı kaydet..."
   },
   "dialog": {

@@ -1,4 +1,7 @@
 {
+  "contextMenu": {
+    "openConversationInNewWindow": "Opne samtalen i eit nytt vindauge"
+  },
   "documentViewer": {
     "title": {
       "pdf": "PDF-vising",

@@ -1,4 +1,7 @@
 {
+  "contextMenu": {
+    "openConversationInNewWindow": "فتح المحادثة في نافذة جديدة"
+  },
   "documentViewer": {
     "title": {
       "pdf": "عارض PDF",

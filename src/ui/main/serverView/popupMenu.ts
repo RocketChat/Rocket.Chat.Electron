@@ -13,6 +13,10 @@ import {
 } from '../../../spellChecking/actions';
 import { dispatch } from '../../../store';
 import { openExternal } from '../../../utils/browserLauncher';
+import {
+  getConversationUrl,
+  openConversationWindow,
+} from './conversationWindow';
 
 const t = i18next.t.bind(i18next);
 
@@ -221,13 +225,39 @@ const createDefaultMenuTemplate = (
   },
 ];
 
+const createConversationMenuTemplate = (
+  webContents: WebContents,
+  { frameURL, linkURL, isEditable }: ContextMenuParams,
+  serverUrl: string | undefined
+): MenuItemConstructorOptions[] => {
+  if (!serverUrl || (isEditable && !linkURL)) {
+    return [];
+  }
+
+  const target = getConversationUrl(serverUrl, linkURL || frameURL);
+  if (!target) {
+    return [];
+  }
+
+  return [
+    {
+      id: 'openConversationInNewWindow',
+      label: t('contextMenu.openConversationInNewWindow'),
+      click: () => openConversationWindow(serverUrl, webContents, target.href),
+    },
+    { type: 'separator' },
+  ];
+};
+
 export const createPopupMenuForServerView = (
   serverViewWebContents: WebContents,
-  params: ContextMenuParams
+  params: ContextMenuParams,
+  serverUrl?: string
 ): Menu =>
   Menu.buildFromTemplate([
     ...createSpellCheckingMenuTemplate(serverViewWebContents, params),
     ...createImageMenuTemplate(serverViewWebContents, params),
+    ...createConversationMenuTemplate(serverViewWebContents, params, serverUrl),
     ...createLinkMenuTemplate(serverViewWebContents, params),
     ...createDefaultMenuTemplate(serverViewWebContents, params),
   ]);

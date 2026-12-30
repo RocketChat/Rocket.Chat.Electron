@@ -7,6 +7,7 @@ import {
 } from '../../../spellChecking/actions';
 import { dispatch } from '../../../store';
 import { openExternal } from '../../../utils/browserLauncher';
+import { openConversationWindow } from './conversationWindow';
 import { createPopupMenuForServerView } from './popupMenu';
 
 jest.mock('electron', () => ({
@@ -32,6 +33,11 @@ jest.mock('../../../store', () => ({
 
 jest.mock('../../../utils/browserLauncher', () => ({
   openExternal: jest.fn(),
+}));
+
+jest.mock('./conversationWindow', () => ({
+  ...jest.requireActual('./conversationWindow'),
+  openConversationWindow: jest.fn(),
 }));
 
 type MenuTemplateItem = {
@@ -82,6 +88,59 @@ describe('createPopupMenuForServerView', () => {
 
   afterEach(() => {
     setProcessPlatform(originalPlatform);
+  });
+
+  it.each([
+    [
+      'https://chat.example.test/group/ops',
+      '',
+      'https://chat.example.test/group/ops',
+    ],
+    [
+      'https://chat.example.test/home',
+      'https://chat.example.test/direct/alex',
+      'https://chat.example.test/direct/alex',
+    ],
+  ])(
+    'opens a conversation from the native context menu',
+    (frameURL, linkURL, target) => {
+      const source = createWebContents();
+      const server = 'https://chat.example.test/';
+      const menu = createPopupMenuForServerView(
+        source as never,
+        { frameURL, linkURL, editFlags: {} } as never,
+        server
+      );
+
+      const item = asMenuTemplate(menu).find(
+        ({ label }) => label === 'contextMenu.openConversationInNewWindow'
+      );
+      expect(item?.click).toBeDefined();
+      item?.click?.();
+      expect(openConversationWindow).toHaveBeenCalledWith(
+        server,
+        source,
+        target
+      );
+    }
+  );
+
+  it('keeps the ordinary browser action for an external link inside a room', () => {
+    const menu = createPopupMenuForServerView(
+      createWebContents() as never,
+      {
+        frameURL: 'https://chat.example.test/group/ops',
+        linkURL: 'https://other.example.test/group/ops',
+        editFlags: {},
+      } as never,
+      'https://chat.example.test/'
+    );
+    expect(asMenuTemplate(menu).map(({ label }) => label)).toContain(
+      'contextMenu.openLink'
+    );
+    expect(asMenuTemplate(menu).map(({ label }) => label)).not.toContain(
+      'contextMenu.openConversationInNewWindow'
+    );
   });
 
   it('builds editable menu with image/link entries and suggestion actions', async () => {

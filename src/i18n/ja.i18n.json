@@ -12,6 +12,7 @@
     "copyLinkAddress": "リンクURLをコピー",
     "copyLinkText": "リンクテキストをコピー",
     "openLink": "リンクを開く",
+    "openConversationInNewWindow": "会話を新しいウィンドウで開く",
     "saveImageAs": "画像を保存..."
   },
   "dialog": {

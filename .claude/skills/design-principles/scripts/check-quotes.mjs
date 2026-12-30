@@ -49,6 +49,15 @@ const sources = Object.fromEntries(
   await Promise.all(numbers.map(async (n) => [n, await readSource(n)]))
 );
 
+// The source of a quote is the number in brackets after it, or else the last
+// number before it. The source of a commit is the first number after it.
+const sourceOf = (item, start, end, isCommit) => {
+  const after = item.slice(end).match(/#(\d+)/);
+  const isNext = isCommit || /^[.,]? \(#\d/.test(item.slice(end));
+  const before = item.slice(0, start).match(/#\d+/g)?.at(-1).slice(1);
+  return (isNext ? after?.[1] : before) ?? before ?? after?.[1];
+};
+
 const problems = [];
 await Promise.all(
   evidence.map(async (item) => {
@@ -56,15 +65,16 @@ await Promise.all(
     if (!own.length) {
       problems.push(`no number: ${item}`);
     }
-    for (const [, quote] of item.matchAll(/"([^"]+)"/g)) {
-      const text = quote.replace(/\.$/, '');
-      if (!own.some((n) => sources[n].includes(text))) {
-        problems.push(`quote not found in #${own.join(', #')}: ${quote}`);
+    for (const { 0: match, 1: quote, index } of item.matchAll(/"([^"]+)"/g)) {
+      const source = sourceOf(item, index, index + match.length, false);
+      if (!sources[source]?.includes(quote.replace(/\.$/, ''))) {
+        problems.push(`quote not found in #${source}: ${quote}`);
       }
     }
     await Promise.all(
-      (item.match(/\b(?=[a-f]*\d)[0-9a-f]{7,40}\b/g) ?? []).map(
-        async (hash) => {
+      [...item.matchAll(/\b(?=[a-f]*\d)[0-9a-f]{7,40}\b/g)].map(
+        async ({ 0: hash, index }) => {
+          const source = sourceOf(item, index, index + hash.length, true);
           const subject = await run('git', ['log', '-1', '--format=%s', hash])
             .then(async ({ stdout }) => {
               await run('git', [
@@ -76,10 +86,8 @@ await Promise.all(
               return stdout;
             })
             .catch(() => '');
-          if (!own.some((n) => subject.includes(`(#${n})`))) {
-            problems.push(
-              `commit not on origin/dev for #${own.join(', #')}: ${hash}`
-            );
+          if (!subject.includes(`(#${source})`)) {
+            problems.push(`commit not on origin/dev for #${source}: ${hash}`);
           }
         }
       )

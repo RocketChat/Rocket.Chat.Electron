@@ -99,7 +99,12 @@ export const measureStartup = () =>
           }
         });
       });
-      const ready = await Promise.race([isReady, wait(30_000, false)]);
+      const limit = new AbortController();
+      const ready = await Promise.race([
+        isReady,
+        wait(30_000, false, { signal: limit.signal }),
+      ]);
+      limit.abort();
       const value = seconds() - start;
       await stop();
       if (!ready) {
@@ -121,7 +126,12 @@ const script = (code) => `<script>${code}</script>`;
 const BOOT = script(
   `setTimeout(() => window.dispatchEvent(new CustomEvent('startup')), 200)`
 );
-const healthy = (response) => html(response, BOOT);
+// The wait of the user ends when the page is ready, not when it is requested.
+const healthy = (response) =>
+  html(
+    response,
+    BOOT + script(`addEventListener('startup', () => fetch('/ready'))`)
+  );
 
 // Each workspace is broken for the first seconds and then healthy again. With a
 // new profile, the app loads each workspace a second time after about 0.6
@@ -129,8 +139,16 @@ const healthy = (response) => html(response, BOOT);
 const WORKSPACES = {
   'page crashes': {},
   'page hangs': {
+    // A reload can replace the page before it hangs, so the page tells when.
+    reportsFault: true,
     broken: (response) =>
-      html(response, BOOT + script('setTimeout(() => { for (;;); }, 1500)')),
+      html(
+        response,
+        BOOT +
+          script(
+            `setTimeout(() => fetch('/fault').then(() => { for (;;); }), 1500)`
+          )
+      ),
   },
   'web client does not start': { broken: (response) => html(response, '') },
   'server error 502': {
@@ -218,6 +236,18 @@ const runApp = (workspaces, healthyWorkspaces, goals, limit) =>
           response.end();
           return;
         }
+        if (pathname === '/fault') {
+          unseen.delete(name);
+          response.end();
+          return;
+        }
+        if (pathname === '/ready') {
+          if (healthyAt[name] && waits[name] === Infinity) {
+            waits[name] = seconds() - healthyAt[name];
+          }
+          response.end();
+          return;
+        }
         if (delay) {
           await wait(delay, undefined, { ref: false });
         }
@@ -242,16 +272,16 @@ const runApp = (workspaces, healthyWorkspaces, goals, limit) =>
       return { server, port };
     };
 
-    for (const [name, { broken, isDown }] of Object.entries(workspaces)) {
+    for (const [name, workspace] of Object.entries(workspaces)) {
+      const { broken, isDown, reportsFault } = workspace;
       waits[name] = Infinity;
       const { server, port } = await serve(name, (response) => {
         if (broken && seconds() - start < BROKEN_SECONDS) {
-          unseen.delete(name);
+          if (!reportsFault) {
+            unseen.delete(name);
+          }
           broken(response);
           return;
-        }
-        if (healthyAt[name] && waits[name] === Infinity) {
-          waits[name] = seconds() - healthyAt[name];
         }
         healthy(response);
       });

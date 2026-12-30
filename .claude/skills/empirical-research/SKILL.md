@@ -24,7 +24,8 @@ one after the other. An error 403 is a rate limit and not an empty result.
 gh search prs --repo RocketChat/Rocket.Chat.Electron "<word>" --limit 20
 gh search issues --repo RocketChat/Rocket.Chat.Electron "<word>" --limit 20
 gh search issues --repo RocketChat/Rocket.Chat "<word>" --limit 20   # the web client
-gh pr view <number> --comments                                       # each close match
+gh pr view <number> --repo <repo of the result> --comments           # each close pull request
+gh issue view <number> --repo <repo of the result> --comments        # each close issue
 git log origin/dev --oneline -i --grep "<word>"
 git log origin/dev --oneline -- <file that owns the behavior>
 ```

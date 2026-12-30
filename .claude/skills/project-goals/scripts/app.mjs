@@ -27,12 +27,14 @@ const seconds = () => performance.now() / 1000;
 // A stop of the script must not leave a hidden app or its profile behind.
 const children = new Set();
 const profiles = new Set();
+let isStopping = false;
 const removeProfile = (profile) => {
   rmSync(profile, { recursive: true, force: true, maxRetries: 5 });
   profiles.delete(profile);
 };
 for (const signal of ['SIGINT', 'SIGTERM']) {
   process.once(signal, async () => {
+    isStopping = true;
     children.forEach((child) => child.kill('SIGKILL'));
     // The helper processes of the app write until they notice its end.
     await wait(500);
@@ -56,6 +58,9 @@ const withProfile = async (run) => {
 };
 
 const startApp = (profile, onOutput, { preloads = [], env = {} } = {}) => {
+  if (isStopping) {
+    throw new Error('stopped');
+  }
   const electron = createRequire(path.join(ROOT, 'package.json'))('electron');
   const child = spawn(
     electron,

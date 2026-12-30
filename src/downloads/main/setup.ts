@@ -2,7 +2,7 @@ import { existsSync, statSync } from 'fs';
 import os from 'os';
 import path from 'path';
 
-import { app } from 'electron';
+import { app, shell } from 'electron';
 import electronDl from 'electron-dl';
 import ElectronStore from 'electron-store';
 import { t } from 'i18next';
@@ -11,8 +11,11 @@ import {
   ownerOnlyFileMode,
   tightenExistingFile,
 } from '../../app/main/ownerOnlyFile';
+import { openDownloadsWindow } from '../../downloadsWindow/ipc';
 import { loggers } from '../../logging/scopes';
+import { NOTIFICATIONS_NOTIFICATION_CLICKED } from '../../notifications/actions';
 import { createNotification } from '../../notifications/preload';
+import { listen } from '../../store';
 import { handleWillDownloadEvent } from '../main';
 
 type DownloadPrefs = {
@@ -50,7 +53,28 @@ const downloadStore = new ElectronStore<DownloadPrefs>({
 });
 tightenExistingFile(downloadStore.path, loggers.main);
 
+const MAX_FINISHED_FILE_PATHS = 200;
+
 export const setupElectronDlWithTracking = () => {
+  const finishedFilePaths = new Map<unknown, string>();
+
+  listen(
+    NOTIFICATIONS_NOTIFICATION_CLICKED,
+    ({ payload: { id, category } }) => {
+      if (category !== 'DOWNLOADS') {
+        return;
+      }
+
+      const filePath = finishedFilePaths.get(id);
+      if (filePath && existsSync(filePath)) {
+        shell.showItemInFolder(filePath);
+        return;
+      }
+
+      openDownloadsWindow();
+    }
+  );
+
   electronDl({
     saveAs: true,
     onStarted: (item) => {
@@ -86,7 +110,14 @@ export const setupElectronDlWithTracking = () => {
           body: file.filename || 'Unknown file',
           subtitle: t('downloads.notifications.downloadFinished'),
           category: 'DOWNLOADS',
-        });
+        })
+          .then((id) => {
+            finishedFilePaths.set(id, file.path);
+            if (finishedFilePaths.size > MAX_FINISHED_FILE_PATHS) {
+              finishedFilePaths.delete(finishedFilePaths.keys().next().value);
+            }
+          })
+          .catch((error) => loggers.main.error(error));
       } catch {
         // Silently handle any errors in onCompleted
       }

@@ -14,7 +14,6 @@ import {
   WEBVIEW_GIT_COMMIT_HASH_CHECK,
   WEBVIEW_FORCE_RELOAD_WITH_CACHE_CLEAR,
   WEBVIEW_USER_LOGGED_IN,
-  SIDE_BAR_DOWNLOADS_BUTTON_CLICKED,
   WEBVIEW_FOCUS_REQUESTED,
 } from '../../ui/actions';
 
@@ -488,9 +487,7 @@ describe('preload modules coverage (node env)', () => {
         category: 'DOWNLOADS',
       },
     });
-    expect(dispatch).toHaveBeenCalledWith({
-      type: SIDE_BAR_DOWNLOADS_BUTTON_CLICKED,
-    });
+    expect(dispatch).not.toHaveBeenCalled();
 
     dispatch.mockClear();
     clickedHandler({

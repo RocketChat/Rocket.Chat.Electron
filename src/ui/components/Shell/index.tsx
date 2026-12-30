@@ -174,7 +174,12 @@ export const Shell = () => {
             <TabBar
               isTransparentWindowEnabled={appliedTransparency}
               orientation='vertical'
-              trailingSlot={<MeatballMenuButton orientation='vertical' />}
+              trailingSlot={
+                <MeatballMenuButton
+                  orientation='vertical'
+                  data-testid='sidebar-kebab-button'
+                />
+              }
             />
           )}
           <Box

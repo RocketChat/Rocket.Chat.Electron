@@ -45,7 +45,11 @@ export const TelephonyServerSelectModal = () => {
   };
 
   return (
-    <Dialog isVisible={isVisible} onClose={handleClose}>
+    <Dialog
+      isVisible={isVisible}
+      onClose={handleClose}
+      data-testid='telephony-server-select-modal'
+    >
       <Box fontScale='h3' marginBlockEnd='x4'>
         {t('dialog.telephonySelectServer.title')}
       </Box>
@@ -72,6 +76,7 @@ export const TelephonyServerSelectModal = () => {
       <Box display='flex' alignItems='center' marginBlockStart='x12'>
         <CheckBox
           id='telephony-remember-choice'
+          data-testid='remember-this-choice-checkbox'
           checked={rememberChoice}
           onChange={() => setRememberChoice(!rememberChoice)}
         />

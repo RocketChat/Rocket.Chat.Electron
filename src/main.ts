@@ -12,6 +12,7 @@ import {
 } from './app/main/data';
 import { setDevelopmentAppName, setUserDataDirectory } from './app/main/dev';
 import { flushPersistedValues } from './app/main/persistence';
+import { exportStateToCli } from './app/main/stateCli';
 import { setupTransparencyRestart } from './app/main/transparencyRestart';
 import { startBrowserHandler } from './browser/ipc';
 import { setupDeepLinks, processDeepLinksInArgs } from './deepLinks/main';
@@ -213,6 +214,7 @@ const start = async (): Promise<void> => {
     stopOutlookCalendarSync();
     cleanupVideoCallResources();
     flushPersistedValues();
+    exportStateToCli();
   });
 
   watchAndPersistChanges();
@@ -228,6 +230,8 @@ const start = async (): Promise<void> => {
   await restoreSettingsWindow();
 
   await processDeepLinksInArgs();
+
+  exportStateToCli();
 
   console.info('Application initialization completed successfully');
 };

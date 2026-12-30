@@ -1,21 +1,22 @@
 ---
 name: design-principles
-description: The five principles that decide product and code questions in Rocket.Chat Desktop, each with its limits and with the commits and reviews that prove it. Use before you choose between two designs, add a setting, a dialog, a guard or a dependency, accept a contribution or a review comment, or answer "should this be in the app?" or "which one would you pick?".
+description: Past decisions of the maintainer of Rocket.Chat Desktop, sorted under five principles, with the commits, reviews and closed pull requests that prove them. Use to find a precedent ("did we already decide this?", "have we refused this before?", "why does the app do it this way?") and to explain a no when you close or answer a contribution or a feature request. Not for a choice between two designs, because a test showed no gain there.
 ---
 
 # Design principles
 
 The maintainer approved these principles on 2026-12-30.
 
-The principles come from the commits, pull request reviews and issue answers of the
-maintainer. Use them to find a precedent and to explain an answer. Read the limits
-too. Most wrong answers come from a principle that goes too far.
+This file is a record of decisions. They come from the commits, pull request reviews and
+issue answers of the maintainer. Use it to find a precedent for a question that the
+maintainer answered before. Use it also to explain a no to a contribution or a feature
+request, with an example that the reader can open.
 
-Do not use them to decide alone. Two blind tests in December 2026 had 58 decisions that
-this file did not quote at that time. Agents with this file chose the same as the
-maintainer in 152 of 174 answers. Agents with only `AGENTS.md` also had 152 of 174. The
-file gives a reason and a precedent, but it did not make the choice better. So give
-your choice, the precedent and your confidence, and let the maintainer decide.
+Do not use it to choose between two designs. Two blind tests in December 2026 had 58
+decisions that this file did not quote at that time. Agents with this file chose the same
+as the maintainer in 152 of 174 answers. Agents with only `AGENTS.md` also had 152 of 174.
+For a choice, follow `AGENTS.md` and the code around the change. Then give your choice to
+the maintainer.
 
 ## 1. The safe side is the default, but a protection must protect
 
@@ -194,22 +195,15 @@ whole repository or not at all.
 - `8479f0731` (#3734) accepts a written limit for test builds. A release build must
   not have it.
 
-## How to decide
+## How to use a precedent
 
-1. Ask who has the problem today, on which released version. Nobody: answer no.
-2. Ask if a browser has it too. Yes: the web client owns it, unless a released
-   server needs the repair now or only the browser engine can do it.
-3. Ask for the worst result if nothing changes. A stuck user, a lost choice or an
-   exposed account needs a fix for everybody. A harmless rare case stays.
-4. Ask if the present behavior is a decision or a fault. A decision stays, and the
-   other behavior becomes a setting. A fault is corrected with no setting. A new
-   default for a main feature is a product decision, so ask the maintainer.
-5. Take the smallest change that removes the cause. Prefer to remove a state that can
-   go wrong over a repair of it.
-6. Name the principle and the closest example above. For a no, name the change that
-   you would accept.
-7. If no principle decides, say so and ask the maintainer. Do not stretch a
-   principle to get an answer.
+1. Search this file for the subject and for the kind of change. Read the limits too,
+   because most wrong answers come from a principle that goes too far.
+2. Open the commit or the pull request that the example names. Compare its facts with the
+   present question. A different server version, platform or default can change the answer.
+3. Answer with the example and its number. For a no, name the change that you would accept.
+4. If no example has the same facts, say that there is no precedent and ask the maintainer.
+   Do not stretch a principle to get an answer.
 
 ## Keep this file correct
 

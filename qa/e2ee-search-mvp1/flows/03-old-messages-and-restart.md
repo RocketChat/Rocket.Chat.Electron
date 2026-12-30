@@ -19,7 +19,7 @@ expected_result: An old encrypted message becomes searchable without scrolling t
 
 ## Review Basis
 
-- Comparison range: `dev` to `feat/e2ee-search-mvp1`, with web UI build 43785.
+- Comparison range: the encrypted message search on `dev`, with the web client of server 9.2.0.
 - Changed surface: History indexing in the web UI (backfill) with the pace
   settings, and the encrypted index file on disk.
 - User-visible risk: Only loaded messages are searchable, or the index is lost
@@ -33,18 +33,18 @@ expected_result: An old encrypted message becomes searchable without scrolling t
 | Step | Action | Test data | Expected result | Agent action |
 | --- | --- | --- | --- | --- |
 | 1 | Pick an encrypted room that is not indexed yet and that has messages older than the visible part of the room. Scroll up only to read one uncommon word of an old message, then go back down to the newest message. | Old message, less than 12 months old | You know a word that only an old message has. | Record the word and the message date. |
-| 2 | Open the Search messages panel of the room and click `Index this room`. Wait 1 minute. Do not scroll the room. |  | The box shows `This room is indexed`. While old messages are still read, it can show `Results include every message since <date>. Older messages are still being indexed.` | Click the button and wait. |
+| 2 | Open the Search messages panel of the room and click `Index this room`. Wait 1 minute. Do not scroll the room. |  | The box shows `Room indexed`. While old messages are still read, it can show `Results include messages since <date>. Indexing older messages.` | Click the button and wait. |
 | 3 | Search for the word from step 1. If no result shows yet, wait one more minute and search again. | Old word | The old message shows as a result, with the word highlighted. | Search until a result or 3 minutes pass. |
-| 4 | Quit the app fully: Command+Q on macOS, or `File` > `Quit` on Windows and Linux. Start it again. Apply the web UI build again (README, Quick Start step 6), because the app does not keep it after a quit. Open the same workspace and room. Unlock E2EE if the app asks. |  | The app starts normally. | Quit and relaunch. |
-| 5 | Open the Search messages panel and search for the same word. | Old word | The result shows again without a new `Index this room` click. `App settings` > `Local search` shows the room in `Indexed rooms` and `Encrypted on disk` in `Local search index`. | Search and capture Settings. |
+| 4 | Quit the app fully: Command+Q on macOS, or `File` > `Quit` on Windows and Linux. Start it again. Open the same workspace and room. Unlock E2EE if the app asks. |  | The app starts normally. | Quit and relaunch. |
+| 5 | Open the Search messages panel and search for the same word. | Old word | The result shows again without a new `Index this room` click. `App settings` > `Encrypted message search` shows the room in `Indexed rooms` and `Encrypted on disk` in `Search index on this device`. | Search and capture Settings. |
 
 ## Evidence
 
 - Screenshot of the old-message result before and after the restart.
-- Screenshot of `Local search index` after the restart.
+- Screenshot of `Search index on this device` after the restart.
 
 ## Failure Signals
 
 - The old message is never found, even after 3 minutes.
 - After the restart, the room needs `Index this room` again or gives no results.
-- An error box `The search index of this device could not open.` shows after the restart.
+- An error box `The search index on this device could not open` shows after the restart.

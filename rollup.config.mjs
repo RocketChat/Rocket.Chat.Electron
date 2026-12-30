@@ -610,7 +610,7 @@ export default [
   },
   {
     external: makeExternal(['@bugsnag/js']),
-    input: 'src/preload.ts',
+    input: ['src/preload.ts', 'src/passkeyPreload.ts'],
     plugins: [
       json(),
       replace({

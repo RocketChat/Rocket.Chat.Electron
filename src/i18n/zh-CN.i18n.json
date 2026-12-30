@@ -16,6 +16,11 @@
     "copyImage": "复制图片"
   },
   "dialog": {
+    "passkeyAccount": {
+      "message": "为 {{host}} 选择通行密钥",
+      "unnamed": "通行密钥 {{number}}",
+      "cancel": "取消"
+    },
     "deepLinkSignIn": {
       "title": "通过链接登录",
       "message": "某个链接想要使用其中包含的帐户让您登录 \"{{- host}}\"。",

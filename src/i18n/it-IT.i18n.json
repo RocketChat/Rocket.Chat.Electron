@@ -295,6 +295,11 @@
     "close": "Chiudi"
   },
   "dialog": {
+    "passkeyAccount": {
+      "message": "Scegli una passkey per {{host}}",
+      "unnamed": "Passkey {{number}}",
+      "cancel": "Annulla"
+    },
     "deepLinkSignIn": {
       "title": "Accesso da un link",
       "message": "Un link vuole farti accedere a \"{{- host}}\" con l'account che contiene.",

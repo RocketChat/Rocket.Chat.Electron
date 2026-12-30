@@ -15,6 +15,11 @@
     "saveImageAs": "Görseli farklı kaydet..."
   },
   "dialog": {
+    "passkeyAccount": {
+      "message": "{{host}} için bir geçiş anahtarı seçin",
+      "unnamed": "Geçiş anahtarı {{number}}",
+      "cancel": "İptal et"
+    },
     "deepLinkSignIn": {
       "title": "Bağlantıdan oturum açma",
       "message": "Bir bağlantı, içerdiği hesapla \"{{- host}}\" sunucusunda oturumunuzu açmak istiyor.",

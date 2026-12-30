@@ -17,6 +17,11 @@
     "copyImage": "Copy image"
   },
   "dialog": {
+    "passkeyAccount": {
+      "message": "Choose a passkey for {{host}}",
+      "unnamed": "Passkey {{number}}",
+      "cancel": "Cancel"
+    },
     "deepLinkSignIn": {
       "title": "Sign in from a link",
       "message": "A link wants to sign you in to \"{{- host}}\" with the account it contains.",

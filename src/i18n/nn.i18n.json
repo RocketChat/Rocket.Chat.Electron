@@ -239,6 +239,11 @@
     }
   },
   "dialog": {
+    "passkeyAccount": {
+      "message": "Vel ein tilgangsnøkkel for {{host}}",
+      "unnamed": "Tilgangsnøkkel {{number}}",
+      "cancel": "Avbryt"
+    },
     "deepLinkSignIn": {
       "title": "Logg inn frå ei lenkje",
       "message": "Ei lenkje vil logge deg inn på \"{{- host}}\" med kontoen ho inneheld.",

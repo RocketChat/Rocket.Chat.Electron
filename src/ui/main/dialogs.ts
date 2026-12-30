@@ -1,11 +1,126 @@
-import type { BrowserWindow } from 'electron';
-import { dialog, shell } from 'electron';
+import { randomUUID } from 'crypto';
+
+import type {
+  Event,
+  SelectWebauthnAccountDetails,
+  WebContentsDidStartNavigationEventParams,
+} from 'electron';
+import { BrowserWindow, dialog, shell, webContents } from 'electron';
 import i18next from 'i18next';
 
 import { loggers } from '../../logging/scopes';
 import { getRootWindow } from './rootWindow';
 
 const t = i18next.t.bind(i18next);
+
+// Electron does not notify the picker when a page aborts credentials.get().
+const passkeyPickerTimeoutMs = 120_000;
+const passkeyPickers = new Map<number, AbortController>();
+
+export const selectWebAuthnAccount = async (
+  _event: Event,
+  { accounts, frame, relyingPartyId }: SelectWebauthnAccountDetails,
+  callback: (credentialId?: string) => void
+): Promise<void> => {
+  let credentialId: string | undefined;
+  try {
+    if (
+      !frame ||
+      frame.isDestroyed() ||
+      frame.detached ||
+      accounts.length === 0
+    )
+      return;
+    const contents = webContents.fromFrame(frame);
+    if (!contents || contents.isDestroyed()) return;
+    const window = BrowserWindow.fromWebContents(
+      contents.hostWebContents ?? contents
+    );
+    if (!window || window.isDestroyed()) return;
+
+    const controller = new AbortController();
+    const abort = () => controller.abort();
+    const frameId = frame.frameTreeNodeId;
+    const onNavigation = ({
+      frame: navigatingFrame,
+      isMainFrame,
+      isSameDocument,
+    }: WebContentsDidStartNavigationEventParams) => {
+      if (
+        !isSameDocument &&
+        (isMainFrame || navigatingFrame?.frameTreeNodeId === frameId)
+      ) {
+        abort();
+      }
+    };
+    passkeyPickers.get(frameId)?.abort();
+    passkeyPickers.set(frameId, controller);
+    const timeout = setTimeout(abort, passkeyPickerTimeoutMs);
+    const frameIpc = frame.ipc;
+    const pickerId = randomUUID();
+    const cancelPicker = (_event: Event, id: unknown) => {
+      if (id === pickerId) abort();
+    };
+    frameIpc.on('webauthn/cancel-picker', cancelPicker);
+    contents.on('did-start-navigation', onNavigation);
+    contents.once('destroyed', abort);
+
+    // Electron has no event for an individual iframe being removed.
+    const checkFrame = setInterval(() => {
+      if (frame.isDestroyed() || frame.detached) abort();
+    }, 250);
+    try {
+      frame.send('webauthn/picker-opened', pickerId);
+      const { response } = await dialog.showMessageBox(window, {
+        signal: controller.signal,
+        type: 'question',
+        message: t('dialog.passkeyAccount.message', { host: relyingPartyId }),
+        buttons: [
+          ...accounts.map(({ displayName, name }, index) => {
+            const accountLabel = displayName?.trim();
+            const username = name?.trim();
+            if (accountLabel && username && accountLabel !== username) {
+              return `${accountLabel} (${username})`;
+            }
+            return (
+              username ||
+              accountLabel ||
+              t('dialog.passkeyAccount.unnamed', { number: index + 1 })
+            );
+          }),
+          t('dialog.passkeyAccount.cancel'),
+        ],
+        defaultId: accounts.length,
+        cancelId: accounts.length,
+        noLink: true,
+      });
+      if (
+        !controller.signal.aborted &&
+        !frame.isDestroyed() &&
+        !frame.detached
+      ) {
+        credentialId = accounts[response]?.credentialId;
+      }
+    } finally {
+      frameIpc.off('webauthn/cancel-picker', cancelPicker);
+      clearTimeout(timeout);
+      if (passkeyPickers.get(frameId) === controller) {
+        passkeyPickers.delete(frameId);
+      }
+      clearInterval(checkFrame);
+      contents.off('did-start-navigation', onNavigation);
+      contents.off('destroyed', abort);
+    }
+  } catch {
+    // Dismiss the request if its frame or window went away during selection.
+  } finally {
+    if (credentialId === undefined) {
+      callback();
+    } else {
+      callback(credentialId);
+    }
+  }
+};
 
 export const askForTransparencyRestart = async (): Promise<boolean> => {
   const { response } = await dialog.showMessageBox(await getRootWindow(), {

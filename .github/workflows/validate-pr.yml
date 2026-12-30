@@ -228,7 +228,9 @@ jobs:
             ~/AppData/Local/electron-builder/Cache
           key: ${{ runner.os }}-${{ runner.arch }}-electron-${{ hashFiles('**/yarn.lock') }}
       - name: Install the browser that draws the images
-        # The node_modules cache does not hold it.
+        # The node_modules cache does not hold it, and the other jobs skip it.
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: 'false'
         run: node node_modules/puppeteer/install.mjs
       - name: Create the brand
         run: yarn brand:init

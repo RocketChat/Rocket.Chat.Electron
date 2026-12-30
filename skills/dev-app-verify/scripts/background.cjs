@@ -124,6 +124,10 @@ if (app.dock) {
   app.dock.bounce = () => -1;
 }
 
+// The app that opens rocketchat: and tel: links is a setting of the user's
+// computer, so a hidden run must not claim it.
+app.setAsDefaultProtocolClient = () => true;
+
 // A tray icon would appear in the user's menu bar. The app gets a stand-in
 // that accepts each call: the app reads no return value from its tray.
 const HiddenTray = class Tray extends EventEmitter {

@@ -281,7 +281,9 @@ describe('Shell', () => {
 
       const edit = screen.getByRole('menuitem', { name: 'menus.editMenu' });
       fireEvent.mouseDown(edit);
+      workspace.blur();
       edit.focus();
+      fireEvent.focus(edit, { relatedTarget: null });
       fireEvent.click(edit);
 
       expect(focusedAtDispatch).toBe(workspace);
@@ -292,6 +294,78 @@ describe('Shell', () => {
           payload: expect.objectContaining({ menuId: 'editMenu' }),
         })
       );
+    });
+
+    it('restores focus when pinned changes while the menu bar has focus', () => {
+      restorePlatform = setPlatform('win32');
+      const { store } = renderWithStore(<Shell />, {
+        preloadedState: buildState({ isMenuBarEnabled: false }),
+      });
+      const workspace = screen.getByTestId('servers-view');
+      workspace.tabIndex = -1;
+      workspace.focus();
+
+      const alt = (listen as jest.Mock).mock.calls.find(
+        ([type]) => type === MENU_BAR_ALT_PRESSED
+      )?.[1];
+
+      act(() => alt());
+      expect(
+        screen.getByRole('menuitem', { name: 'menus.fileMenu' })
+      ).toHaveFocus();
+
+      act(() => {
+        store.dispatch({
+          type: SETTINGS_SET_IS_MENU_BAR_ENABLED_CHANGED,
+          payload: true,
+        });
+      });
+      expect(workspace).toHaveFocus();
+      expect(screen.getByRole('menubar')).toBeInTheDocument();
+
+      const file = screen.getByRole('menuitem', { name: 'menus.fileMenu' });
+      file.focus();
+      fireEvent.focus(file, { relatedTarget: workspace });
+      expect(file).toHaveFocus();
+
+      act(() => {
+        store.dispatch({
+          type: SETTINGS_SET_IS_MENU_BAR_ENABLED_CHANGED,
+          payload: false,
+        });
+      });
+      expect(screen.queryByRole('menubar')).not.toBeInTheDocument();
+      expect(workspace).toHaveFocus();
+    });
+
+    it('does not leave the Alt menu bar open while a modal dialog is open', () => {
+      restorePlatform = setPlatform('win32');
+      renderWithStore(<Shell />, {
+        preloadedState: buildState({ isMenuBarEnabled: false }),
+      });
+      const alt = (listen as jest.Mock).mock.calls.find(
+        ([type]) => type === MENU_BAR_ALT_PRESSED
+      )?.[1];
+
+      const dialog = document.createElement('dialog');
+      const dialogButton = document.createElement('button');
+      dialog.appendChild(dialogButton);
+      document.body.appendChild(dialog);
+      try {
+        dialog.showModal();
+        expect(dialogButton).toHaveFocus();
+
+        act(() => alt());
+
+        expect(screen.queryByRole('menubar')).not.toBeInTheDocument();
+        expect(dialogButton).toHaveFocus();
+
+        dialog.close();
+        expect(screen.queryByRole('menubar')).not.toBeInTheDocument();
+      } finally {
+        dialog.close();
+        dialog.remove();
+      }
     });
 
     it('restores focus to the workspace before opening an Alt-revealed menu', () => {

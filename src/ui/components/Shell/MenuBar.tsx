@@ -1,6 +1,12 @@
 import styled from '@emotion/styled';
 import type { FocusEvent } from 'react';
-import { useEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSelector } from 'react-redux';
 
@@ -49,6 +55,20 @@ export const MenuBar = () => {
   const bar = useRef<HTMLDivElement>(null);
   const previousFocus = useRef<HTMLElement | null>(null);
   const popupOpen = useRef(false);
+  const visible = useRef(false);
+  visible.current = pinned || active;
+
+  const setBarRef = useCallback((node: HTMLDivElement | null) => {
+    if (
+      !node &&
+      !visible.current &&
+      bar.current?.contains(document.activeElement)
+    ) {
+      previousFocus.current?.focus();
+      previousFocus.current = null;
+    }
+    bar.current = node;
+  }, []);
 
   const captureFocus = () => {
     const { activeElement } = document;
@@ -70,8 +90,7 @@ export const MenuBar = () => {
   };
 
   useEffect(() => {
-    popupOpen.current = false;
-    setActive(false);
+    dismiss();
   }, [pinned]);
   useEffect(() => listen(MENU_BAR_POPUP_CLOSED, dismiss), []);
   useEffect(
@@ -87,9 +106,15 @@ export const MenuBar = () => {
     [active]
   );
 
-  useEffect(() => {
-    if (active) {
-      bar.current?.querySelector('button')?.focus();
+  useLayoutEffect(() => {
+    if (!active) {
+      return;
+    }
+    const firstButton = bar.current?.querySelector('button');
+    firstButton?.focus();
+    if (!firstButton || document.activeElement !== firstButton) {
+      previousFocus.current = null;
+      setActive(false);
     }
   }, [active]);
 
@@ -100,7 +125,7 @@ export const MenuBar = () => {
   return (
     <Bar
       role='menubar'
-      ref={bar}
+      ref={setBarRef}
       onFocus={(event: FocusEvent<HTMLDivElement>) => {
         if (
           !previousFocus.current &&

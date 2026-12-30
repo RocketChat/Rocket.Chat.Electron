@@ -140,52 +140,55 @@ second_account_in_browser
 encrypted_room_qa_long_text","- Screenshot of the results for `longmarks` and `zebra`.
 - The longest pause in steps 4 and 7, or a screen recording of these steps.","critical","high","actual","manual","classic","E2EESEARCH-QA-006,source:repo-qa,platform:macos,platform:windows,platform:linux,requires:e2eesearch_qa_001_passed,requires:second_account_in_browser,requires:encrypted_room_qa_long_text","1. ""In the desktop app, open the room `qa-long-text` in the left room list. At the right end of the room header, click the magnifier icon, or click the three-dot kebab button and then `Search messages`. In the box `This room is not indexed`, click `Index this room`. Press Command+, (macOS) or Ctrl+, (Windows, Linux), click `Encrypted message search` in the left list of the `App settings` window, and wait until `Indexed rooms` shows `All messages are indexed` below `qa-long-text`.""
 2. ""In the desktop app, click another room in the left room list, for example `general`.""
-3. ""In the browser of the second account, open the room `qa-long-text` and press F12 (Command+Option+I on macOS) to open the developer tools. Click the tab `Console`. Copy all of the file `qa/e2ee-search-mvp1/scripts/send-test-messages.js`, paste it in the console and press Enter. If the browser refuses the paste, type `allow pasting`, press Enter and paste again. Then run `await sendTestMessages('long-text')` and `await sendTestMessages('repeated-word')`.""
-4. ""While the messages arrive and for 10 seconds after that, click different rooms in the desktop app and open and close the `App settings` window.""
+3. ""In the browser of the second account, open the room `qa-long-text` and press F12 (Command+Option+I on macOS) to open the developer tools. Click the tab `Console`. Copy all of the file `qa/e2ee-search-mvp1/scripts/send-test-messages.js`, paste it in the console and press Enter. If the browser refuses the paste, type `allow pasting`, press Enter and paste again. Type `await sendTestMessages('long-text'); await sendTestMessages('repeated-word')` in one line, but do not press Enter yet. Put the browser and the desktop app side by side.""
+4. ""Press Enter in the browser console. At once, click different rooms in the desktop app, and open and close the `App settings` window. Go on for 10 seconds after the console shows that both sets are done.""
 5. ""Open the room `qa-long-text`, open the Search messages panel and search for each word: `longmarks`, `longkana`, `longjoined`, `longligature`, `longwords`.""
 6. ""Search for `zebra`.""
 7. ""Quit the app fully: Command+Q on macOS, or `File` > `Quit` on Windows and Linux. Start it again. Click different rooms in the first 30 seconds. Then search for `longmarks` and `zebra` again in `qa-long-text`.""","1. ""Empty encrypted room `qa-long-text` with both accounts
 Agent: Index the room and wait for the status.""
 2. ""Agent: Open another room.""
 3. ""Sets `long-text` and `repeated-word`
-Agent: Run both sets in the page of the second account.""
-4. ""Agent: Measure the longest pause of the main process. It stays below 1 second.""
+Agent: Paste the helper and prepare the command.""
+4. ""Agent: Start the measurement before the first message. The longest pause of the main process stays below 1 second.""
 5. ""The five words
 Agent: Search and count the results.""
 6. ""`zebra`
 Agent: Search and measure the time.""
 7. ""Agent: Restart, measure the longest pause, and search.""","1. ""The room is in `Indexed rooms`.""
 2. ""The other room is open.""
-3. ""The console shows `long-text: done, 5 messages` and `repeated-word: done, 5 messages`.""
-4. ""Each click shows its result within 1 second. The mouse pointer does not become a wait cursor.""
-5. ""Each search shows `1 result found`, with the word highlighted in yellow.""
-6. ""`5 results found` shows within 2 seconds. Each preview has highlighted words.""
-7. ""The app reacts to each click. The searches show `1 result found` and `5 results found`."""
+3. ""The console shows `Ready` and the list of sets.""
+4. ""Each click shows its result within 1 second. The mouse pointer does not become a wait cursor. The console shows `long-text: done, 5 messages` and `repeated-word: done, 5 messages`.""
+5. ""Each search shows 1 message, with the word highlighted in yellow.""
+6. ""5 messages show within 2 seconds. Each preview has highlighted words.""
+7. ""The app reacts to each click. The searches show 1 message and 5 messages."""
 "","1","E2EE local search","","A too long message id or username does not stop the index of a room","Source flow: E2EESEARCH-QA-007
 
 All other messages of the room are found, before and after the message with the too long value and after a restart.","e2eesearch_qa_001_passed
 second_account_in_browser
 encrypted_room_qa_ids","- Screenshot of the results for `oldword` before and after the restart.","major","high","actual","manual","classic","E2EESEARCH-QA-007,source:repo-qa,platform:macos,platform:windows,platform:linux,requires:e2eesearch_qa_001_passed,requires:second_account_in_browser,requires:encrypted_room_qa_ids","1. ""In the browser of the second account, open the room `qa-ids` and press F12 (Command+Option+I on macOS) to open the developer tools. Click the tab `Console`. Copy all of the file `qa/e2ee-search-mvp1/scripts/send-test-messages.js`, paste it in the console and press Enter. If the browser refuses the paste, type `allow pasting`, press Enter and paste again. Then run, in this order: `await sendTestMessages('old-messages')`, `await sendTestMessages('long-id')`, `await sendTestMessages('long-username')`.""
 2. ""In the desktop app, open the room `qa-ids` in the left room list. At the right end of the room header, click the magnifier icon, or click the three-dot kebab button and then `Search messages`. In the box `This room is not indexed`, click `Index this room`. Press Command+, (macOS) or Ctrl+, (Windows, Linux), click `Encrypted message search` in the left list of the `App settings` window, and wait until `Indexed rooms` shows `All messages are indexed` below `qa-ids`.""
-3. ""In the Search messages panel of `qa-ids`, search for `oldword`.""
-4. ""Search for `newid`, then for `newname`.""
-5. ""Search for `badname`, then for `badid`.""
-6. ""Quit the app fully: Command+Q on macOS, or `File` > `Quit` on Windows and Linux. Start it again, open `qa-ids` and search for `oldword` again.""","1. ""Encrypted room `qa-ids` that is not indexed yet. The last set changes the username of the second account for a moment.
+3. ""In the Search messages panel of `qa-ids`, search for `oldword`. Scroll down to the end of the list, because it loads 10 messages at a time.""
+4. ""Search for `newid`, then for `longname`.""
+5. ""Search for `badid`.""
+6. ""Quit the app fully: Command+Q on macOS, or `File` > `Quit` on Windows and Linux. Start it again, open `qa-ids` and search for `oldword` again. Scroll down to the end of the list, because it loads 10 messages at a time.""
+7. ""In the browser console of the second account, run `await sendTestMessages('restore-username')`.""","1. ""Encrypted room `qa-ids` that is not indexed yet. The last set gives the second account a username of 300 characters until step 7.
 Agent: Run the three sets in the page of the second account.""
 2. ""Agent: Index the room and wait for the status.""
 3. ""`oldword`
 Agent: Search and count the results.""
-4. ""`newid`, `newname`
+4. ""`newid`, `longname`
 Agent: Search and count the results.""
-5. ""`badname`, `badid`
+5. ""`badid`
 Agent: Search and count the results.""
 6. ""`oldword`
-Agent: Restart and search.""","1. ""The console shows 22, 4 and 3 messages. After that, the second account has its normal username again.""
+Agent: Restart and search.""
+7. ""Agent: Restore the username.""","1. ""The console shows 22, 4 and 3 messages.""
 2. ""`qa-ids` shows `All messages are indexed`.""
-3. ""`22 results found`.""
-4. ""`3 results found` for each word.""
-5. ""`badname`: `1 result found`. `badid`: `No results found`, because the app leaves out a message with a too long id.""
-6. ""`22 results found`. The box shows `Room indexed`."""
+3. ""The list shows 22 messages, from `oldword 22` to `oldword 1`. The author of each message is a long row of `u`.""
+4. ""Each search shows 3 messages.""
+5. ""`No results found`, because the app leaves out a message with a too long id.""
+6. ""The list shows 22 messages, from `oldword 22` to `oldword 1`. The box shows `Room indexed`.""
+7. ""The second account has its normal username again."""
 "","1","E2EE local search","","The preview of a long message shows and marks the right words","Source flow: E2EESEARCH-QA-008
 
 The preview shows the place with the most words of the search and marks exactly the found words, in each script.","e2eesearch_qa_001_passed
@@ -213,12 +216,12 @@ Agent: Compare the marked word.""
 8. ""One Greek letter with 33 accents
 Agent: Search with the text from the console.""","1. ""The console shows `previews: done, 6 messages`.""
 2. ""`qa-previews` shows `All messages are indexed`.""
-3. ""`1 result found`. The preview ends with `the cat cats`, with both words in yellow.""
-4. ""`1 result found`. The preview ends with `μάθημα` in yellow. It does not mark `μαθημα`, the word with no accent.""
-5. ""`1 result found`. The preview shows `alpha`, a row of `x`, and `beta`. Both words are in yellow.""
-6. ""`1 result found`. The preview shows `giraffe` in yellow, after characters with many accents.""
-7. ""`1 result found`. The preview shows the whole word in yellow, not separate letters.""
-8. ""`1 result found`, with the letter in yellow."""
+3. ""1 message shows. Its preview ends with `the cat cats`, with both words in yellow.""
+4. ""1 message shows. Its preview ends with `μάθημα` in yellow. It does not mark `μαθημα`, the word with no accent.""
+5. ""1 message shows. Its preview shows `alpha`, a row of `x`, and `beta`. Both words are in yellow.""
+6. ""1 message shows. Its preview shows `giraffe` in yellow, after characters with many accents.""
+7. ""1 message shows. Its preview shows the whole word in yellow, not separate letters.""
+8. ""1 message shows, with the letter in yellow."""
 "","1","E2EE local search","","Deleted messages and left rooms leave the search","Source flow: E2EESEARCH-QA-009
 
 A message that was deleted while the app was closed is not found, the other messages stay, and a room that the user leaves has no messages in the index.","e2eesearch_qa_001_passed
@@ -240,35 +243,39 @@ Agent: Search and count the results.""
 5. ""Set `while-closed`: deletes `delword 1`, `delword 2` and the message with the too long id
 Agent: Run the set while the app is closed.""
 6. ""`delword`
-Agent: Search each 10 seconds until 3 results show, for at most 5 minutes.""
+Agent: Search each 10 seconds until 3 messages show, for at most 5 minutes.""
 7. ""Agent: Leave the room and compare the counts.""","1. ""Both rooms show `All messages are indexed`.""
 2. ""The console shows 6 and 22 messages.""
-3. ""`5 results found`. The sixth message has a too long id, so the app leaves it out.""
+3. ""5 messages show: `delword 1` to `delword 5`. The sixth message has a too long id, so the app leaves it out.""
 4. ""The app is closed.""
 5. ""The console shows `while-closed: done, 3 messages`. The three messages are gone from the room.""
-6. ""`3 results found`: `delword 3`, `delword 4` and `delword 5`.""
+6. ""3 messages show: `delword 3`, `delword 4` and `delword 5`.""
 7. ""The room goes away from the left room list. The count drops by 22. In `Indexed rooms`, the row of the room reads `You are no longer a room member`."""
 "","1","E2EE local search","","Messages stay readable and searchable after a room key reset","Source flow: E2EESEARCH-QA-010
 
 Messages that arrive before the app has the new room key become readable with no reload, and the search finds the old and the new messages.","e2eesearch_qa_001_passed
 second_account_in_browser
-encrypted_room_qa_reset_owned_by_second_account","- Screenshot of the last messages of the room after step 4.
+encrypted_room_qa_reset_owned_by_second_account","- Screenshot of the room after steps 4 and 5.
 - Screenshot of the results for `resetword`.","major","medium","actual","manual","classic","E2EESEARCH-QA-010,source:repo-qa,platform:macos,platform:windows,platform:linux,requires:e2eesearch_qa_001_passed,requires:second_account_in_browser,requires:encrypted_room_qa_reset_owned_by_second_account","1. ""In the browser of the second account, open the room `qa-reset` and press F12 (Command+Option+I on macOS) to open the developer tools. Click the tab `Console`. Copy all of the file `qa/e2ee-search-mvp1/scripts/send-test-messages.js`, paste it in the console and press Enter. If the browser refuses the paste, type `allow pasting`, press Enter and paste again. Then run `await sendTestMessages('old-messages')`.""
 2. ""In the desktop app, open the room `qa-reset` in the left room list. At the right end of the room header, click the magnifier icon, or click the three-dot kebab button and then `Search messages`. In the box `This room is not indexed`, click `Index this room`. Press Command+, (macOS) or Ctrl+, (Windows, Linux), click `Encrypted message search` in the left list of the `App settings` window, and wait until `Indexed rooms` shows `All messages are indexed` below `qa-reset`.""
-3. ""In the browser console, type `await sendTestMessages('reset-key')` but do not press Enter yet. In the desktop app, right-click the workspace in the sidebar, or its tab, and click `Reload`. Press Enter in the browser console at once, while the workspace loads.""
-4. ""In the desktop app, open `qa-reset` and wait 15 seconds. Do not reload.""
-5. ""Open the Search messages panel and search for `resetword`, then for `oldword`.""","1. ""Encrypted room `qa-reset`. The second account is its owner.
+3. ""In the browser console, run `await sendTestMessages('reset-key')`. Do not reload the browser page until the end of this flow.""
+4. ""In the desktop app, right-click the workspace in the sidebar, or its tab, and click `Reload`. Open `qa-reset`.""
+5. ""In the browser console, run `await sendTestMessages('send-key')`. Look at the desktop app, and do not reload it.""
+6. ""Wait 30 seconds. Open the Search messages panel and search for `resetword`, then for `oldword`. Scroll down to the end of the list, because it loads 10 messages at a time.""","1. ""Encrypted room `qa-reset`. The second account is its owner.
 Agent: Run the set in the page of the second account.""
 2. ""Agent: Index the room and wait for the status.""
-3. ""Set `reset-key`: resets the room key and sends 3 messages
-Agent: Start the reload and run the set less than 1 second later.""
-4. ""Agent: Read the last 3 messages.""
-5. ""`resetword`, `oldword`
+3. ""Set `reset-key`: resets the room key, sends 3 messages and keeps the new key in the browser
+Agent: Run the set in the page of the second account.""
+4. ""Agent: Reload the workspace and capture the room.""
+5. ""Set `send-key`: sends the new key to the other members
+Agent: Send the key and read the last 3 messages.""
+6. ""`resetword`, `oldword`
 Agent: Search and count the results.""","1. ""The console shows `old-messages: done, 22 messages`.""
 2. ""`qa-reset` shows `All messages are indexed`.""
 3. ""The console shows `reset-key: done, 3 messages`.""
-4. ""The messages `resetword 1`, `resetword 2` and `resetword 3` show as normal text at the end of the room.""
-5. ""`3 results found`, then `22 results found`."""
+4. ""The room shows `Check back later` and no messages, because the app waits for the new key.""
+5. ""Within 15 seconds, the room shows its messages. The last three are `resetword 1`, `resetword 2` and `resetword 3`.""
+6. ""3 messages, `resetword 3` to `resetword 1`. Then 22 messages, `oldword 22` to `oldword 1`."""
 "","1","E2EE local search","","The history depth starts at 1 month","Source flow: E2EESEARCH-QA-011
 
 The setting refuses 0 and keeps its last value, and its text does not mention 0.","e2eesearch_qa_001_passed

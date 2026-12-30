@@ -2,7 +2,7 @@
 id: E2EESEARCH-QA-008
 title: The preview of a long message shows and marks the right words
 platforms: [macos, windows, linux]
-priority: regression
+priority: medium
 qase:
   suite: E2EE local search
   priority: medium
@@ -36,12 +36,12 @@ expected_result: The preview shows the place with the most words of the search a
 | --- | --- | --- | --- | --- |
 | 1 | In the browser of the second account, open the room `qa-previews` and press F12 (Command+Option+I on macOS) to open the developer tools. Click the tab `Console`. Copy all of the file `qa/e2ee-search-mvp1/scripts/send-test-messages.js`, paste it in the console and press Enter. If the browser refuses the paste, type `allow pasting`, press Enter and paste again. Then run `await sendTestMessages('previews')`. The console also shows the search text of step 8. Copy that text. | Set `previews`, encrypted room `qa-previews` | The console shows `previews: done, 6 messages`. | Run the set and keep the search text of step 8. |
 | 2 | In the desktop app, open the room `qa-previews` in the left room list. At the right end of the room header, click the magnifier icon, or click the three-dot kebab button and then `Search messages`. In the box `This room is not indexed`, click `Index this room`. Press Command+, (macOS) or Ctrl+, (Windows, Linux), click `Encrypted message search` in the left list of the `App settings` window, and wait until `Indexed rooms` shows `All messages are indexed` below `qa-previews`. |  | `qa-previews` shows `All messages are indexed`. | Index the room and wait for the status. |
-| 3 | In the Search messages panel, search for `cat cats`. | `cat cats` | `1 result found`. The preview ends with `the cat cats`, with both words in yellow. | Compare the end of the preview and the marked words. |
-| 4 | Search for `μάθημα`. | Greek word with an accent | `1 result found`. The preview ends with `μάθημα` in yellow. It does not mark `μαθημα`, the word with no accent. | Compare the marked word. |
-| 5 | Search for `alpha beta`. | `alpha beta` | `1 result found`. The preview shows `alpha`, a row of `x`, and `beta`. Both words are in yellow. | Compare the marked words. |
-| 6 | Search for `giraffe`. | `giraffe` | `1 result found`. The preview shows `giraffe` in yellow, after characters with many accents. | Compare the marked word. |
-| 7 | Search for `회의일정`. | Korean word | `1 result found`. The preview shows the whole word in yellow, not separate letters. | Compare the marked word. |
-| 8 | Paste the search text from step 1 in the search field. | One Greek letter with 33 accents | `1 result found`, with the letter in yellow. | Search with the text from the console. |
+| 3 | In the Search messages panel, search for `cat cats`. | `cat cats` | 1 message shows. Its preview ends with `the cat cats`, with both words in yellow. | Compare the end of the preview and the marked words. |
+| 4 | Search for `μάθημα`. | Greek word with an accent | 1 message shows. Its preview ends with `μάθημα` in yellow. It does not mark `μαθημα`, the word with no accent. | Compare the marked word. |
+| 5 | Search for `alpha beta`. | `alpha beta` | 1 message shows. Its preview shows `alpha`, a row of `x`, and `beta`. Both words are in yellow. | Compare the marked words. |
+| 6 | Search for `giraffe`. | `giraffe` | 1 message shows. Its preview shows `giraffe` in yellow, after characters with many accents. | Compare the marked word. |
+| 7 | Search for `회의일정`. | Korean word | 1 message shows. Its preview shows the whole word in yellow, not separate letters. | Compare the marked word. |
+| 8 | Paste the search text from step 1 in the search field. | One Greek letter with 33 accents | 1 message shows, with the letter in yellow. | Search with the text from the console. |
 
 ## Evidence
 

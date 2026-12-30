@@ -5,11 +5,12 @@
 // run a set, for example: await sendTestMessages('long-text')
 //
 // It needs a test workspace, a test room and a test account: the set
-// 'long-username' changes the username of the account for a moment.
+// 'long-username' changes the username of the account until 'restore-username'.
 (() => {
   const FILLER = 'lorem ipsum dolor sit amet '.repeat(60);
   const LONG_ID = 'L'.repeat(300);
   const SAVED_IDS = 'qa-e2ee-search-ids';
+  const SAVED_USERNAME = 'qa-e2ee-search-username';
 
   const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   const long = (unit) => unit.repeat(Math.floor(65000 / unit.length));
@@ -88,15 +89,18 @@
         ...numbered('newid', 3),
       ]),
 
+    // The server writes a new username into all messages of the account, so the
+    // long one must stay until the desktop app has indexed the room.
     'long-username': async () => {
       const { username } = await request('me');
+      if (username.length < 300) localStorage.setItem(SAVED_USERNAME, username);
       await rename('u'.repeat(300));
-      try {
-        await send([{ text: 'badname' }]);
-      } finally {
-        await rename(username);
-      }
-      return send(numbered('newname', 3));
+      return send(numbered('longname', 3));
+    },
+
+    'restore-username': async () => {
+      await rename(localStorage.getItem(SAVED_USERNAME));
+      return [];
     },
 
     'before-close': async () => {
@@ -133,12 +137,21 @@
     },
 
     // The same calls as the dialog 'Reset encryption keys', which the client
-    // shows only to a room owner who has no key.
+    // shows only to a room owner who has no key. This page then keeps the new
+    // key until 'send-key', so the messages always arrive before it.
     'reset-key': async () => {
       const { rid, e2eRoom } = await openRoom();
+      const e2e = window.__rocketChatE2E;
+      clearInterval(e2e.keyDistributionInterval);
+      e2e.keyDistributionInterval = null;
       const { e2eKey, e2eKeyId } = await e2eRoom.resetRoomKey();
       await request('e2e.resetRoomKey', { rid, e2eKey, e2eKeyId });
       return send(numbered('resetword', 3));
+    },
+
+    'send-key': async () => {
+      await window.__rocketChatE2E.initiateKeyDistribution();
+      return [];
     },
   };
 

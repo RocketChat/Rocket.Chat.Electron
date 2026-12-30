@@ -2,7 +2,7 @@
 id: E2EESEARCH-QA-010
 title: Messages stay readable and searchable after a room key reset
 platforms: [macos, windows, linux]
-priority: regression
+priority: medium
 qase:
   suite: E2EE local search
   priority: medium
@@ -36,18 +36,19 @@ expected_result: Messages that arrive before the app has the new room key become
 | --- | --- | --- | --- | --- |
 | 1 | In the browser of the second account, open the room `qa-reset` and press F12 (Command+Option+I on macOS) to open the developer tools. Click the tab `Console`. Copy all of the file `qa/e2ee-search-mvp1/scripts/send-test-messages.js`, paste it in the console and press Enter. If the browser refuses the paste, type `allow pasting`, press Enter and paste again. Then run `await sendTestMessages('old-messages')`. | Encrypted room `qa-reset`. The second account is its owner. | The console shows `old-messages: done, 22 messages`. | Run the set in the page of the second account. |
 | 2 | In the desktop app, open the room `qa-reset` in the left room list. At the right end of the room header, click the magnifier icon, or click the three-dot kebab button and then `Search messages`. In the box `This room is not indexed`, click `Index this room`. Press Command+, (macOS) or Ctrl+, (Windows, Linux), click `Encrypted message search` in the left list of the `App settings` window, and wait until `Indexed rooms` shows `All messages are indexed` below `qa-reset`. |  | `qa-reset` shows `All messages are indexed`. | Index the room and wait for the status. |
-| 3 | In the browser console, type `await sendTestMessages('reset-key')` but do not press Enter yet. In the desktop app, right-click the workspace in the sidebar, or its tab, and click `Reload`. Press Enter in the browser console at once, while the workspace loads. | Set `reset-key`: resets the room key and sends 3 messages | The console shows `reset-key: done, 3 messages`. | Start the reload and run the set less than 1 second later. |
-| 4 | In the desktop app, open `qa-reset` and wait 15 seconds. Do not reload. |  | The messages `resetword 1`, `resetword 2` and `resetword 3` show as normal text at the end of the room. | Read the last 3 messages. |
-| 5 | Open the Search messages panel and search for `resetword`, then for `oldword`. | `resetword`, `oldword` | `3 results found`, then `22 results found`. | Search and count the results. |
+| 3 | In the browser console, run `await sendTestMessages('reset-key')`. Do not reload the browser page until the end of this flow. | Set `reset-key`: resets the room key, sends 3 messages and keeps the new key in the browser | The console shows `reset-key: done, 3 messages`. | Run the set in the page of the second account. |
+| 4 | In the desktop app, right-click the workspace in the sidebar, or its tab, and click `Reload`. Open `qa-reset`. |  | The room shows `Check back later` and no messages, because the app waits for the new key. | Reload the workspace and capture the room. |
+| 5 | In the browser console, run `await sendTestMessages('send-key')`. Look at the desktop app, and do not reload it. | Set `send-key`: sends the new key to the other members | Within 15 seconds, the room shows its messages. The last three are `resetword 1`, `resetword 2` and `resetword 3`. | Send the key and read the last 3 messages. |
+| 6 | Wait 30 seconds. Open the Search messages panel and search for `resetword`, then for `oldword`. Scroll down to the end of the list, because it loads 10 messages at a time. | `resetword`, `oldword` | 3 messages, `resetword 3` to `resetword 1`. Then 22 messages, `oldword 22` to `oldword 1`. | Search and count the results. |
 
 ## Evidence
 
-- Screenshot of the last messages of the room after step 4.
+- Screenshot of the room after steps 4 and 5.
 - Screenshot of the results for `resetword`.
 
 ## Failure Signals
 
-- A `resetword` message shows as encrypted after 1 minute.
+- The room still shows `Check back later`, or a `resetword` message shows as encrypted, 1 minute after step 5.
 - `resetword` is readable in the room but not found by the search.
 
 ## Notes

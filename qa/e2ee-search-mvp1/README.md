@@ -68,7 +68,7 @@ Check each of these behaviors again before each release.
 | Very long messages do not block the app, also after a restart    | RocketChat/Rocket.Chat.Electron#3833                               | 06, steps 4 and 7 |
 | A search for a word that long messages repeat stays fast         | RocketChat/Rocket.Chat.Electron#3833                               | 06, step 6        |
 | A message with a too long id does not stop the index of its room | RocketChat/Rocket.Chat.Electron#3833                               | 07, steps 3 to 6  |
-| A message with a too long username stays searchable              | RocketChat/Rocket.Chat.Electron#3833                               | 07, step 5        |
+| A message with a too long username stays searchable              | RocketChat/Rocket.Chat.Electron#3833                               | 07, step 4        |
 | The preview shows the place with the most words of the search    | RocketChat/Rocket.Chat.Electron#3833                               | 08, steps 3 and 5 |
 | The preview marks accents like the index does                    | RocketChat/Rocket.Chat.Electron#3833                               | 08, steps 4 and 6 |
 | Korean words stay whole in a long word                           | RocketChat/Rocket.Chat.Electron#3833                               | 08, step 7        |
@@ -76,7 +76,7 @@ Check each of these behaviors again before each release.
 | A message that was deleted while the app was closed is not found | RocketChat/Rocket.Chat.Electron#3833, RocketChat/Rocket.Chat#44931 | 09, step 6        |
 | The messages of a left room leave the index                      | RocketChat/Rocket.Chat#44931                                       | 09, step 7        |
 | A room that is indexed again fills in without a restart          | RocketChat/Rocket.Chat#44931                                       | 02, step 6        |
-| Messages stay readable and searchable after a room key reset     | RocketChat/Rocket.Chat#44931                                       | 10, steps 4 and 5 |
+| Messages stay readable and searchable after a room key reset     | RocketChat/Rocket.Chat#44931                                       | 10, steps 5 and 6 |
 | The history depth does not accept 0                              | RocketChat/Rocket.Chat.Electron#3832                               | 11, step 2        |
 
 These cases have only unit tests, because a person cannot see or cause them in

@@ -2,7 +2,7 @@
 id: E2EESEARCH-QA-011
 title: The history depth starts at 1 month
 platforms: [macos, windows, linux]
-priority: regression
+priority: medium
 qase:
   suite: E2EE local search
   priority: medium

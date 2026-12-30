@@ -1,3 +1,6 @@
+import { constants } from 'fs';
+import { access } from 'fs/promises';
+
 import { getAvailableBrowsers, launchBrowser } from 'detect-browsers';
 import type { Browser } from 'detect-browsers';
 import { shell } from 'electron';
@@ -74,8 +77,11 @@ export const openExternal = async (url: string): Promise<void> => {
     );
 
     if (browser) {
-      // Launch the selected browser with the URL
-      return launchBrowser(browser, url);
+      // detect-browsers does not report a browser that fails to start, so a
+      // browser removed since it was detected must be noticed here.
+      await access(browser.executable, constants.X_OK);
+      await launchBrowser(browser, url);
+      return;
     }
     // If the selected browser isn't available, fall back to system default
     console.warn(

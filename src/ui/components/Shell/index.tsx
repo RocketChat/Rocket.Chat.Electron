@@ -24,6 +24,7 @@ import { UpdateLabel } from '../TopBar/UpdateLabel';
 import { ZoomIndicator } from '../TopBar/ZoomIndicator';
 import { useShellTheme } from '../hooks/useShellTheme';
 import TooltipProvider from '../utils/TooltipProvider';
+import { MenuBar } from './MenuBar';
 import {
   CLIENT_CHROME_CORNER_RADIUS_PX,
   GlobalStyles,
@@ -169,6 +170,9 @@ export const Shell = () => {
               textAlignment='left'
             />
           )}
+        {(process.platform === 'win32' || process.platform === 'linux') && (
+          <MenuBar />
+        )}
         <Box display='flex' flexDirection='row' flexGrow={1}>
           {navigationLayout === 'sidebar' && (
             <TabBar

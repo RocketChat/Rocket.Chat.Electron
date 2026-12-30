@@ -34,6 +34,8 @@ export const LOADING_ERROR_VIEW_RELOAD_SERVER_CLICKED =
 export const MENU_BAR_ADD_NEW_SERVER_CLICKED =
   'menu-bar/add-new-server-clicked';
 export const MENU_BAR_FIND_IN_PAGE_CLICKED = 'menu-bar/find-in-page-clicked';
+export const MENU_BAR_ALT_PRESSED = 'menu-bar/alt-pressed';
+export const MENU_BAR_POPUP_CLOSED = 'menu-bar/popup-closed';
 export const MENU_BAR_SELECT_SERVER_CLICKED = 'menu-bar/select-server-clicked';
 export const MENU_BAR_TOGGLE_IS_MENU_BAR_ENABLED_CLICKED =
   'menu-bar/toggle-is-menu-bar-enabled-clicked';
@@ -238,6 +240,8 @@ export type UiActionTypeToPayloadMap = {
   [LOADING_ERROR_VIEW_RELOAD_SERVER_CLICKED]: { url: Server['url'] };
   [MENU_BAR_ADD_NEW_SERVER_CLICKED]: void;
   [MENU_BAR_FIND_IN_PAGE_CLICKED]: void;
+  [MENU_BAR_ALT_PRESSED]: void;
+  [MENU_BAR_POPUP_CLOSED]: void;
   [MENU_BAR_SELECT_SERVER_CLICKED]: Server['url'];
   [MENU_BAR_TOGGLE_IS_MENU_BAR_ENABLED_CLICKED]: boolean;
   [MENU_BAR_TOGGLE_IS_SHOW_WINDOW_ON_UNREAD_CHANGED_ENABLED_CLICKED]: boolean;
@@ -437,7 +441,7 @@ export type UiActionTypeToPayloadMap = {
   [TELEPHONY_DEFAULT_HANDLER_PROMPT_OPEN]: void;
   [TELEPHONY_DEFAULT_HANDLER_PROMPT_CLOSE]: void;
   [TELEPHONY_DEFAULT_HANDLER_PROMPT_OPEN_SETTINGS_CLICKED]: void;
-  [APP_MENU_TRIGGERED]: { x: number; y: number };
+  [APP_MENU_TRIGGERED]: { x: number; y: number; menuId?: string };
   [SERVER_SWITCHER_MENU_TRIGGERED]: { x: number; y: number };
   [SERVER_CONTEXT_MENU_TRIGGERED]: { x: number; y: number; url: string };
   [WINDOW_CONTROLS_MINIMIZE_CLICKED]: void;

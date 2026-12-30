@@ -24,6 +24,7 @@ import {
   CLEAR_CACHE_TRIGGERED,
   MENU_BAR_ADD_NEW_SERVER_CLICKED,
   MENU_BAR_FIND_IN_PAGE_CLICKED,
+  MENU_BAR_POPUP_CLOSED,
   MENU_BAR_SELECT_SERVER_CLICKED,
   MENU_BAR_SET_NAVIGATION_LAYOUT_CLICKED,
   MENU_BAR_TOGGLE_IS_MENU_BAR_ENABLED_CLICKED,
@@ -58,7 +59,7 @@ import {
   selectIsDeveloperModeEnabled,
 } from '../selectors';
 import { askForAppDataReset } from './dialogs';
-import { getRootWindow } from './rootWindow';
+import { getCurrentRootWindow, getRootWindow } from './rootWindow';
 import { getWebContentsByServerUrl } from './serverView';
 import { terminateIfUnresponsive } from './serverView/hangRecovery';
 import { clearUiOverride } from './serverView/uiOverride';
@@ -1440,23 +1441,30 @@ class MenuBarService extends Service {
         return;
       }
 
-      // Windows and Linux share the same model: keep the menu attached for
-      // accelerators, show it permanently when isMenuBarEnabled, otherwise
-      // auto-hide so a solo Alt press reveals it (classic desktop chrome).
-      // isMenuBarEnabled is already a view-menu dependency, so this watcher
-      // re-runs when the toggle flips and re-applies visibility here.
+      // Frameless windows need the menu attached for accelerators, but
+      // Electron does not create a native menu bar for them.
       const browserWindow = await getRootWindow();
-      const isMenuBarEnabled = select(
-        ({ isMenuBarEnabled }) => isMenuBarEnabled
-      );
-
       Menu.setApplicationMenu(null);
       browserWindow.setMenu(menu);
-      browserWindow.autoHideMenuBar = !isMenuBarEnabled;
-      browserWindow.setMenuBarVisibility(isMenuBarEnabled);
     });
 
     this.listen(APP_MENU_TRIGGERED, async (action) => {
+      const { menuId, x, y } = action.payload;
+      if (menuId) {
+        const submenu = select(selectMenuBarTemplate).find(
+          ({ id }) => id === menuId
+        )?.submenu;
+        if (Array.isArray(submenu)) {
+          Menu.buildFromTemplate(submenu).popup({
+            window: getCurrentRootWindow(),
+            x,
+            y,
+            callback: () => dispatch({ type: MENU_BAR_POPUP_CLOSED }),
+          });
+        }
+        return;
+      }
+
       const menu = Menu.buildFromTemplate(select(selectAppMenuPopupTemplate));
       menu.popup({
         window: await getRootWindow(),

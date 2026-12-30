@@ -37,7 +37,7 @@ const readSource = async (number) => {
 };
 
 const evidence = readFileSync(SKILL, 'utf8')
-  .split('## How to decide')[0]
+  .split('## How to use a precedent')[0]
   .split(/^- /m)
   .slice(1)
   .map((item) => plain(item.split(/\n\n/)[0].replace(/`/g, '')));

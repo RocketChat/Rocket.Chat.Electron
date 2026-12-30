@@ -33,6 +33,7 @@ import {
   withoutUrlSecretsInText,
 } from '../../../servers/withoutUrlSecrets';
 import { dispatch, listen, select } from '../../../store';
+import { replaceOurName } from '../../../utils/brandName';
 import { openExternal } from '../../../utils/browserLauncher';
 import {
   LOADING_ERROR_VIEW_RELOAD_SERVER_CLICKED,
@@ -74,6 +75,7 @@ import {
   terminateIfUnresponsive,
 } from './hangRecovery';
 import { isMarkdownViewerDownloadUrl } from './isMarkdownViewerDownloadUrl';
+import { openClickedLink, openWorkspaceLink } from './openClickedLink';
 import { createPopupMenuForServerView } from './popupMenu';
 import { createServerFailureTracker } from './serverFailure';
 import type { ReconnectBackoff } from './stuckNavigation';
@@ -140,6 +142,13 @@ const resolvePreloadPath = (isVideoCall: boolean): string | null => {
   );
   return null;
 };
+
+// Google refuses a sign-in from an app, so its window names only the browser.
+// Electron leaves the spaces out of the app name.
+export const getBrowserUserAgent = (): string =>
+  app.userAgentFallback
+    .replace(`Electron/${process.versions.electron} `, '')
+    .replace(`${app.name.replace(/\s/g, '')}/${app.getVersion()} `, '');
 
 /**
  * Determines if a permission request's origin matches a configured server.
@@ -334,7 +343,7 @@ const initializeServerWebContentsAfterReady = (
   guestWebContents.on('page-title-updated', (_event, pageTitle) => {
     dispatch({
       type: WEBVIEW_PAGE_TITLE_CHANGED,
-      payload: { url: _serverUrl, pageTitle },
+      payload: { url: _serverUrl, pageTitle: replaceOurName(pageTitle) },
     });
   });
 };
@@ -823,14 +832,7 @@ export const attachGuestWebContentsEvents = async (): Promise<void> => {
         disposition === 'foreground-tab' ||
         disposition === 'background-tab'
       ) {
-        isProtocolAllowed(url).then((allowed) => {
-          if (!allowed) {
-            return { action: 'deny' };
-          }
-
-          openExternal(url);
-          return { action: 'deny' };
-        });
+        openClickedLink(url, webContents);
         return { action: 'deny' };
       }
 
@@ -873,9 +875,7 @@ export const attachGuestWebContentsEvents = async (): Promise<void> => {
 
           window.loadURL(url, {
             userAgent: isGoogleSignIn
-              ? app.userAgentFallback
-                  .replace(`Electron/${process.versions.electron} `, '')
-                  .replace(`${app.name}/${app.getVersion()} `, '')
+              ? getBrowserUserAgent()
               : app.userAgentFallback,
             httpReferrer: referrer,
             ...(postBody && {
@@ -918,6 +918,11 @@ export const attachGuestWebContentsEvents = async (): Promise<void> => {
 
     // prevents the webview from navigating because of twitter preview links
     guestWebContents.on('will-navigate', (e, redirectUrl) => {
+      if (openWorkspaceLink(redirectUrl, guestWebContents)) {
+        e.preventDefault();
+        return;
+      }
+
       const { protocol, hostname } = new URL(redirectUrl);
 
       if (protocol !== 'http:' && protocol !== 'https:') {
@@ -929,13 +934,7 @@ export const attachGuestWebContentsEvents = async (): Promise<void> => {
 
       if (preventNavigateHosts.includes(hostname)) {
         e.preventDefault();
-        isProtocolAllowed(redirectUrl).then((allowed) => {
-          if (!allowed) {
-            return;
-          }
-
-          openExternal(redirectUrl);
-        });
+        openClickedLink(redirectUrl, guestWebContents);
       }
     });
   });

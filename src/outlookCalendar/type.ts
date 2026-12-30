@@ -25,7 +25,7 @@ export type OutlookEventsResponse = { status: 'success' | 'canceled' };
 
 export type ErrorSource =
   | 'exchange'
-  | 'rocket_chat'
+  | 'workspace'
   | 'desktop_app'
   | 'network'
   | 'authentication'

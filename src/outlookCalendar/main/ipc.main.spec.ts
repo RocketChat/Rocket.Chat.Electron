@@ -386,9 +386,9 @@ describe('outlookCalendar/ipc', () => {
     expect(result).toEqual({ status: 'success' });
   });
 
-  it('syncEventsWithRocketChatServer rejects empty token and queues concurrent', async () => {
+  it('syncEventsWithWorkspace rejects empty token and queues concurrent', async () => {
     // eslint-disable-next-line @typescript-eslint/no-var-requires
-    const { syncEventsWithRocketChatServer } = require('../ipc');
+    const { syncEventsWithWorkspace } = require('../ipc');
     const creds = {
       userId: 'u1',
       login: 'user@example.com',
@@ -397,12 +397,7 @@ describe('outlookCalendar/ipc', () => {
     };
 
     await expect(
-      syncEventsWithRocketChatServer(
-        'https://open.rocket.chat',
-        creds,
-        '',
-        false
-      )
+      syncEventsWithWorkspace('https://open.rocket.chat', creds, '', false)
     ).rejects.toThrow(/Authentication required/);
 
     getOutlookEvents.mockImplementation(
@@ -413,13 +408,13 @@ describe('outlookCalendar/ipc', () => {
     );
     axiosGet.mockResolvedValue({ status: 200, data: { data: [] } });
 
-    const p1 = syncEventsWithRocketChatServer(
+    const p1 = syncEventsWithWorkspace(
       'https://open.rocket.chat',
       creds,
       'tok',
       false
     );
-    const p2 = syncEventsWithRocketChatServer(
+    const p2 = syncEventsWithWorkspace(
       'https://open.rocket.chat',
       creds,
       'tok',

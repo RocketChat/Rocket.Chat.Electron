@@ -5,7 +5,7 @@ import { NavigationLayout } from '../../ui/components/SettingsView/features/Navi
 import { SettingGroupDivider } from '../../ui/components/SettingsView/features/SettingGroupDivider';
 import { ThemeAppearance } from '../../ui/components/SettingsView/features/ThemeAppearance';
 import { UiPreview } from '../../ui/components/SettingsView/features/UiPreview';
-import { selectIsDeveloperModeEnabled } from '../../ui/selectors';
+import { selectCanUseUiPreviews } from '../../ui/selectors';
 
 /**
  * How the app looks: theme, workspace switcher, and, in Developer Mode, which
@@ -13,7 +13,7 @@ import { selectIsDeveloperModeEnabled } from '../../ui/selectors';
  * Performance, because its cost is GPU work on every frame.
  */
 export const AppearanceSection = () => {
-  const isDeveloperModeEnabled = useSelector(selectIsDeveloperModeEnabled);
+  const canUseUiPreviews = useSelector(selectCanUseUiPreviews);
 
   return (
     <Box is='form'>
@@ -22,7 +22,7 @@ export const AppearanceSection = () => {
         <NavigationLayout />
       </FieldGroup>
 
-      {isDeveloperModeEnabled && (
+      {canUseUiPreviews && (
         <>
           <SettingGroupDivider />
 

@@ -5,6 +5,7 @@ import { app } from 'electron';
 import { satisfies, coerce } from 'semver';
 
 import { packageJsonInformation } from '../app/main/app';
+import brand from '../brand.json';
 import { invoke } from '../ipc/main';
 import { select, dispatch, listen } from '../store';
 import { hasMeta } from '../store/fsa';
@@ -84,6 +85,7 @@ export const resolveServerUrl = async (
       throw error;
     }
     if (
+      !brand.isWhiteLabel &&
       !/(^https?:\/\/)|(\.)|(^([^:]+:[^@]+@)?localhost(:\d+)?$)/.test(input)
     ) {
       return resolveServerUrl(urls.rocketchat.subdomain(input));

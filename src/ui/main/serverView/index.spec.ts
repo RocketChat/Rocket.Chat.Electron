@@ -1,4 +1,5 @@
 import type { BrowserWindow, Event, WebContents } from 'electron';
+import { app } from 'electron';
 
 import { setTrustedSenderCheck } from '../../../ipc/main';
 import { loggers } from '../../../logging/scopes';
@@ -17,10 +18,12 @@ import { selectIsContextMenuEnabled } from '../../selectors';
 import { handleMediaPermissionRequest } from '../mediaPermissions';
 import {
   attachGuestWebContentsEvents,
+  getBrowserUserAgent,
   serverReloadView,
   setVideoCallGuestMatcher,
   setupServerViewPermissionHandler,
 } from './index';
+import { setWorkspaceLinkHandler } from './openClickedLink';
 import { watchStuckNavigation } from './stuckNavigation';
 
 jest.mock('electron', () => ({
@@ -118,6 +121,7 @@ describe('serverView attachGuestWebContentsEvents will-navigate guard', () => {
         }
       }),
       setWindowOpenHandler: jest.fn(),
+      getURL: jest.fn(() => 'https://open.rocket.chat/home'),
       session: { setPermissionRequestHandler: jest.fn() },
     } as unknown as WebContents;
 
@@ -155,6 +159,21 @@ describe('serverView attachGuestWebContentsEvents will-navigate guard', () => {
     const event = createEvent();
     willNavigateHandler(event, 'custom-scheme://payload');
     expect(event.preventDefault).toHaveBeenCalled();
+  });
+
+  it('opens a link to the same workspace there', () => {
+    const handler = jest.fn(() => true);
+    setWorkspaceLinkHandler(handler);
+    const event = createEvent();
+    willNavigateHandler(event, 'rocketchat://room?host=open.rocket.chat');
+    setWorkspaceLinkHandler(() => false);
+
+    expect(handler).toHaveBeenCalledWith(
+      'rocketchat://room?host=open.rocket.chat',
+      'https://open.rocket.chat/home'
+    );
+    expect(event.preventDefault).toHaveBeenCalled();
+    expect(mockIsProtocolAllowed).not.toHaveBeenCalled();
   });
 
   it('still prevents and opens t.co links externally when allowed', async () => {
@@ -684,6 +703,18 @@ describe('serverView context menu', () => {
     expect(event.preventDefault).toHaveBeenCalled();
     expect(createPopupMenuForServerView).not.toHaveBeenCalled();
     expect(popup).not.toHaveBeenCalled();
+  });
+});
+
+describe('getBrowserUserAgent', () => {
+  it('leaves out the app, also when its name has a space', () => {
+    const appMock = app as { name: string; userAgentFallback: string };
+    const { name, userAgentFallback } = appMock;
+    appMock.name = 'Acme Chat';
+    appMock.userAgentFallback = `Mozilla/5.0 AcmeChat/1.0.0 Chrome/140 Electron/${process.versions.electron} Safari/537.36`;
+
+    expect(getBrowserUserAgent()).toBe('Mozilla/5.0 Chrome/140 Safari/537.36');
+    Object.assign(appMock, { name, userAgentFallback });
   });
 });
 

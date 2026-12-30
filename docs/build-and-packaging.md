@@ -64,6 +64,11 @@ Never add an `@ewsjs/xhr` patch to `patches/`. That causes CI conflicts.
   To rotate the credentials, read
   [RENEW_CI_CREDENTIALS.md](RENEW_CI_CREDENTIALS.md).
 
+- After you change `build/msiProjectCreated.js`, install and remove the MSI on
+  Windows. Read the registry after each step. The spec checks only the text of
+  the scripts. The scripts use `On Error Resume Next`, so a step that fails
+  gives no error. For example, `RegDelete` does not delete a key that has
+  subkeys, and the keys of a removed app stayed in the registry.
 - `electron-builder.json`'s `mac.bundleVersion` (macOS `CFBundleVersion`) is
   independent from the `version` in `package.json`. Bump it on every release
   that ships to the App Store or gets notarized. Apple requires each
@@ -80,3 +85,35 @@ Never add an `@ewsjs/xhr` patch to `patches/`. That causes CI conflicts.
     `--force` overrides the check.
   - Before you increment it, read the current value and the date of its last
     bump (`git log -p --follow -- electron-builder.json`). Do not guess.
+
+## White-label names
+
+The packaging hooks read each product name from electron-builder. They keep
+no name of their own, so a build with another name needs no change to the
+hooks.
+
+- `appInfo.productFilename` gives the `.app` and `.exe` file names in
+  `build/afterPack.js` and the `.app` path in `build/notarize.js`. It comes
+  from `productName` in `package.json`.
+- `executableName` in the `linux` section of `electron-builder.json` gives the
+  Linux binary and its wrapper in `build/afterPack.js`.
+- `appInfo.sanitizedProductName` gives the `/opt/<name>` folder in
+  `build/linux/postinst.sh`. The `deb` section sets `afterInstall`, so
+  electron-builder fills the `${sanitizedProductName}` macro in that script.
+  Write only macros that electron-builder defines. An unknown `${name}` stops
+  the build, and a `$name` or `${NAME_WITH_UNDERSCORE}` passes through.
+- `appInfo.id` (`appId`) gives the bundle ID in `build/notarize.js`. That hook
+  runs only with `FORCE_NOTARIZE=true`, and it always uses our Apple team. In a
+  brand build, it uses the team in `APPLE_TEAM_ID`, then `appleTeamId` of the
+  brand.
+- `build/windowsNames.js` derives the Windows ProgID prefix from
+  `productFilename`, with the dots and spaces removed. `afterPack.js` renders
+  `RocketChatDefaultAppAssociations.xml` with that prefix and `productName`.
+  The prefix also starts the name of the packed file.
+- `build/findOurName.js` lists the packed files that show our name. In a brand
+  build, `afterPack.js` stops when it finds one.
+
+A brand build reads its values from a `branding/` folder. For the folder and
+the steps, read [white-label.md](white-label.md). `build/brand.js` is the only
+file that knows the format of the folder. Never commit a `branding/` folder to
+this repository.

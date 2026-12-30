@@ -15,6 +15,7 @@ import { flushPersistedValues } from './app/main/persistence';
 import { setupTransparencyRestart } from './app/main/transparencyRestart';
 import { startBrowserHandler } from './browser/ipc';
 import { setupDeepLinks, processDeepLinksInArgs } from './deepLinks/main';
+import { takeFreeRocketchatLinks } from './deepLinks/rocketchatLinks';
 import { startDocumentViewerHandler } from './documentViewer/ipc';
 import { startDocumentViewerWindowHandler } from './documentViewerWindow/ipc';
 import { setupDownloads } from './downloads/main';
@@ -101,7 +102,7 @@ const showStartupFailureDialog = (error: unknown): void => {
 
   try {
     dialog.showErrorBox(
-      'Rocket.Chat could not start',
+      `${app.name} could not start`,
       `${detail}\n\nIf this keeps happening, please report it with the log file at:\n${app.getPath(
         'logs'
       )}`
@@ -135,6 +136,8 @@ const start = async (): Promise<void> => {
   setupGpuCrashHandler();
 
   await app.whenReady();
+
+  takeFreeRocketchatLinks();
 
   cleanupOldLogs();
 

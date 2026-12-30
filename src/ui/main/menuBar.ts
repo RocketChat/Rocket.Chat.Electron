@@ -66,6 +66,9 @@ import { updateUiPreviewWithDialog } from './serverView/uiPreview';
 
 const t = i18next.t.bind(i18next);
 
+// A single & marks a shortcut in a menu.
+const getAppLabel = (): string => app.name.replace(/&/g, '&&');
+
 const on = (
   condition: boolean,
   getMenuItems: () => MenuItemConstructorOptions[]
@@ -153,7 +156,7 @@ const selectAddServersDeps = createStructuredSelector({
  */
 const createAboutMenuItem = (): MenuItemConstructorOptions => ({
   id: 'about',
-  label: t('menus.about', { appName: app.name }),
+  label: t('menus.about', { appName: getAppLabel() }),
   click: () => {
     app.showAboutPanel();
   },
@@ -185,7 +188,7 @@ const createDisableGpuMenuItem = (): MenuItemConstructorOptions => ({
 
 const createQuitMenuItem = (): MenuItemConstructorOptions => ({
   id: 'quit',
-  label: t('menus.quit', { appName: app.name }),
+  label: t('menus.quit', { appName: getAppLabel() }),
   accelerator: 'CommandOrControl+Q',
   click: () => {
     app.quit();
@@ -226,7 +229,7 @@ export const createAppMenu = createSelector(
   selectAddServersDeps,
   ({ isAddNewServersEnabled }): MenuItemConstructorOptions => ({
     id: 'appMenu',
-    label: process.platform === 'darwin' ? app.name : t('menus.fileMenu'),
+    label: process.platform === 'darwin' ? getAppLabel() : t('menus.fileMenu'),
     submenu: [
       ...on(process.platform === 'darwin', () => [
         createAboutMenuItem(),
@@ -254,7 +257,7 @@ export const createAppMenu = createSelector(
         { type: 'separator' },
         {
           id: 'hide',
-          label: t('menus.hide', { appName: app.name }),
+          label: t('menus.hide', { appName: getAppLabel() }),
           role: 'hide',
         },
         {
@@ -1094,7 +1097,7 @@ const createRocketChatMenu = createSelector(
   (_: RootState) => undefined,
   (): MenuItemConstructorOptions => ({
     id: 'rocketChatMenu',
-    label: app.name,
+    label: getAppLabel(),
     submenu: [createDisableGpuMenuItem()],
   })
 );

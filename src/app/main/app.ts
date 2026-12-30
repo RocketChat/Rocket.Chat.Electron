@@ -42,9 +42,6 @@ export const electronBuilderJsonInformation = {
   appId: electronBuilderJson.appId,
   protocol: (electronBuilderJson.protocols as Array<{ schemes: string[] }>)[0]
     .schemes[0],
-  protocols: (
-    electronBuilderJson.protocols as Array<{ schemes: string[] }>
-  ).flatMap((p) => p.schemes),
 };
 
 export const TELEPHONY_SCHEMES = ['tel', 'callto'] as const;
@@ -121,12 +118,7 @@ const appendMergedFeatureSwitch = (
 };
 
 export const performElectronStartup = (): void => {
-  for (const scheme of electronBuilderJsonInformation.protocols) {
-    if ((TELEPHONY_SCHEMES as readonly string[]).includes(scheme)) {
-      continue;
-    }
-    app.setAsDefaultProtocolClient(scheme);
-  }
+  app.setAsDefaultProtocolClient(electronBuilderJsonInformation.protocol);
   app.setAppUserModelId(electronBuilderJsonInformation.appId);
 
   app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
@@ -458,5 +450,5 @@ export const setupApp = (): void => {
 
   dispatch({ type: APP_PATH_SET, payload: app.getAppPath() });
   dispatch({ type: APP_VERSION_SET, payload: app.getVersion() });
-  dispatch({ type: APP_MAIN_WINDOW_TITLE_SET, payload: 'Rocket.Chat' });
+  dispatch({ type: APP_MAIN_WINDOW_TITLE_SET, payload: app.name });
 };

@@ -1,4 +1,8 @@
+const path = require('path');
+
 const { notarize } = require('electron-notarize');
+
+const { loadBrand } = require('./brand');
 
 exports.default = async function afterSign(context) {
   const { electronPlatformName, appOutDir } = context;
@@ -15,7 +19,14 @@ exports.default = async function afterSign(context) {
     return;
   }
 
-  const appName = context.packager.appInfo.productFilename;
+  const { appInfo } = context.packager;
+  const { isWhiteLabel, appleTeamId } = loadBrand();
+  const teamId = (isWhiteLabel && process.env.APPLE_TEAM_ID) || appleTeamId;
+  if (!teamId) {
+    throw new Error(
+      'Set APPLE_TEAM_ID or "appleTeamId" in branding/brand.json.'
+    );
+  }
 
   process.stdout.write('Notarizing...');
   return new Promise((resolve, reject) => {
@@ -25,12 +36,12 @@ exports.default = async function afterSign(context) {
 
     notarize({
       tool: 'notarytool',
-      appBundleId: 'chat.rocket',
-      appPath: `${appOutDir}/${appName}.app`,
+      appBundleId: appInfo.id,
+      appPath: path.join(appOutDir, `${appInfo.productFilename}.app`),
       appleId: process.env.APPLEID,
       appleIdPassword: process.env.APPLEIDPASS,
-      ascProvider: 'S6UPZG7ZR3',
-      teamId: 'S6UPZG7ZR3',
+      ascProvider: teamId,
+      teamId,
     })
       .then(() => {
         clearInterval(timer);

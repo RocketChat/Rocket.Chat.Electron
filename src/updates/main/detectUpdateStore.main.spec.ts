@@ -46,6 +46,7 @@ describe('detectUpdateStore', () => {
     snap?: string;
     flatpakId?: string;
     isPackaged: boolean;
+    isWhiteLabel?: boolean;
     nodeEnv?: string;
     simulateStore?: string;
   }): ReturnType<typeof StoreUpdatesModule.detectUpdateStore> => {
@@ -62,6 +63,9 @@ describe('detectUpdateStore', () => {
       jest.doMock('electron', () => ({
         app: { isPackaged: options.isPackaged },
         shell: { openExternal: jest.fn() },
+      }));
+      jest.doMock('../../brand.json', () => ({
+        isWhiteLabel: options.isWhiteLabel ?? false,
       }));
       const storeUpdatesModule = // eslint-disable-next-line @typescript-eslint/no-var-requires
         require('../storeUpdates') as typeof StoreUpdatesModule;
@@ -166,6 +170,18 @@ describe('detectUpdateStore', () => {
       ).toBe(store);
     }
   );
+
+  it.each([
+    { mas: true },
+    { windowsStore: true },
+    { snap: '/snap/acme-chat/x1' },
+    { flatpakId: 'com.acme.chat' },
+    { simulateStore: 'mas', isPackaged: false },
+  ])('returns null in a white-label build with %o', (marker) => {
+    expect(
+      loadDetectUpdateStore({ isPackaged: true, ...marker, isWhiteLabel: true })
+    ).toBeNull();
+  });
 
   it('real store markers take precedence over the simulation override', () => {
     expect(

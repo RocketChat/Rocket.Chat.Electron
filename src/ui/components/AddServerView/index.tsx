@@ -33,7 +33,7 @@ import { selectIsAddNewServersEnabled } from '../../selectors';
 import { RocketChatLogo } from '../RocketChatLogo';
 import { Wrapper } from './styles';
 
-const defaultServerUrl = new URL(urls.open);
+const defaultServerUrl = new URL(urls.defaultWorkspace);
 
 export const AddServerView = () => {
   const isVisible = useSelector(

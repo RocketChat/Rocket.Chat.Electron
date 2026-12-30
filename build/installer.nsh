@@ -1,6 +1,21 @@
+; Without a name, "RMDir /r $APPDATA\<name>" below deletes all application data of the user.
+!ifndef PRODUCT_NAME
+  !error "PRODUCT_NAME is not defined"
+!endif
+!if "${PRODUCT_NAME}" == ""
+  !error "PRODUCT_NAME is empty"
+!endif
+
+; Must agree with getProgIdPrefix in build/windowsNames.js.
+!searchreplace PROGID_PREFIX "${PRODUCT_FILENAME}" "." ""
+!searchreplace PROGID_PREFIX "${PROGID_PREFIX}" " " ""
+!if "${PROGID_PREFIX}" == ""
+  !error "PRODUCT_FILENAME gives an empty ProgID prefix"
+!endif
+
 !ifndef BUILD_UNINSTALLER
   Function AddToStartup
-    CreateShortCut "$SMSTARTUP\Rocket.Chat.lnk" "$INSTDIR\Rocket.Chat.exe" ""
+    CreateShortCut "$SMSTARTUP\${PRODUCT_FILENAME}.lnk" "$INSTDIR\${PRODUCT_FILENAME}.exe" ""
   FunctionEnd
 
   !define MUI_FINISHPAGE_SHOWREADME
@@ -10,7 +25,8 @@
 
 !ifdef BUILD_UNINSTALLER
   Function un.AddAppData
-    RMDir /r "$APPDATA\Rocket.Chat"
+    ; Electron names the data folder after productName, and executableName can change PRODUCT_FILENAME.
+    RMDir /r "$APPDATA\${PRODUCT_NAME}"
   FunctionEnd
 
   ; Using the read me setting to add option to remove app data
@@ -34,14 +50,14 @@
 
 !macro customUnInstall
   ${IfNot} ${Silent}
-    Delete "$SMSTARTUP\Rocket.Chat.lnk"
+    Delete "$SMSTARTUP\${PRODUCT_FILENAME}.lnk"
   ${EndIf}
   !insertMacro unregisterTelephonyCapabilities
 !macroend
 
-; Register Rocket.Chat in RegisteredApplications + Capabilities\URLAssociations so
+; Register the app in RegisteredApplications + Capabilities\URLAssociations so
 ; the Windows 11 Default Apps picker exposes it as a candidate for tel/callto/sip
-; and the `ms-settings:defaultapps?registeredApp{User|Machine}=Rocket.Chat` deep
+; and the `ms-settings:defaultapps?registeredApp{User|Machine}=<PRODUCT_FILENAME>` deep
 ; link lands on the app-specific page.
 !macro registerTelephonyCapabilities
   ${If} $installMode == "all"
@@ -53,25 +69,26 @@
 
 !macro writeTelephonyCapabilities ROOT
   ; Per-scheme ProgIDs that the picker references through URLAssociations.
-  WriteRegStr ${ROOT} "Software\Classes\RocketChat.tel" "" "URL:Rocket.Chat Telephony"
-  WriteRegStr ${ROOT} "Software\Classes\RocketChat.tel" "URL Protocol" ""
-  WriteRegStr ${ROOT} "Software\Classes\RocketChat.tel\DefaultIcon" "" "$INSTDIR\Rocket.Chat.exe,0"
-  WriteRegStr ${ROOT} "Software\Classes\RocketChat.tel\shell\open\command" "" '"$INSTDIR\Rocket.Chat.exe" "%1"'
+  ; The commands use $\" because a name with an apostrophe ends a single-quoted string.
+  WriteRegStr ${ROOT} "Software\Classes\${PROGID_PREFIX}.tel" "" "URL:${PRODUCT_NAME} Telephony"
+  WriteRegStr ${ROOT} "Software\Classes\${PROGID_PREFIX}.tel" "URL Protocol" ""
+  WriteRegStr ${ROOT} "Software\Classes\${PROGID_PREFIX}.tel\DefaultIcon" "" "$INSTDIR\${PRODUCT_FILENAME}.exe,0"
+  WriteRegStr ${ROOT} "Software\Classes\${PROGID_PREFIX}.tel\shell\open\command" "" "$\"$INSTDIR\${PRODUCT_FILENAME}.exe$\" $\"%1$\""
 
-  WriteRegStr ${ROOT} "Software\Classes\RocketChat.callto" "" "URL:Rocket.Chat Telephony"
-  WriteRegStr ${ROOT} "Software\Classes\RocketChat.callto" "URL Protocol" ""
-  WriteRegStr ${ROOT} "Software\Classes\RocketChat.callto\DefaultIcon" "" "$INSTDIR\Rocket.Chat.exe,0"
-  WriteRegStr ${ROOT} "Software\Classes\RocketChat.callto\shell\open\command" "" '"$INSTDIR\Rocket.Chat.exe" "%1"'
+  WriteRegStr ${ROOT} "Software\Classes\${PROGID_PREFIX}.callto" "" "URL:${PRODUCT_NAME} Telephony"
+  WriteRegStr ${ROOT} "Software\Classes\${PROGID_PREFIX}.callto" "URL Protocol" ""
+  WriteRegStr ${ROOT} "Software\Classes\${PROGID_PREFIX}.callto\DefaultIcon" "" "$INSTDIR\${PRODUCT_FILENAME}.exe,0"
+  WriteRegStr ${ROOT} "Software\Classes\${PROGID_PREFIX}.callto\shell\open\command" "" "$\"$INSTDIR\${PRODUCT_FILENAME}.exe$\" $\"%1$\""
 
   ; Capabilities surface consumed by Windows 11 Default Apps.
-  WriteRegStr ${ROOT} "Software\Rocket.Chat\Capabilities" "ApplicationName" "Rocket.Chat"
-  WriteRegStr ${ROOT} "Software\Rocket.Chat\Capabilities" "ApplicationDescription" "Rocket.Chat Desktop"
-  WriteRegStr ${ROOT} "Software\Rocket.Chat\Capabilities" "ApplicationIcon" "$INSTDIR\Rocket.Chat.exe,0"
-  WriteRegStr ${ROOT} "Software\Rocket.Chat\Capabilities\URLAssociations" "tel" "RocketChat.tel"
-  WriteRegStr ${ROOT} "Software\Rocket.Chat\Capabilities\URLAssociations" "callto" "RocketChat.callto"
+  WriteRegStr ${ROOT} "Software\${PRODUCT_FILENAME}\Capabilities" "ApplicationName" "${PRODUCT_NAME}"
+  WriteRegStr ${ROOT} "Software\${PRODUCT_FILENAME}\Capabilities" "ApplicationDescription" "${PRODUCT_NAME} Desktop"
+  WriteRegStr ${ROOT} "Software\${PRODUCT_FILENAME}\Capabilities" "ApplicationIcon" "$INSTDIR\${PRODUCT_FILENAME}.exe,0"
+  WriteRegStr ${ROOT} "Software\${PRODUCT_FILENAME}\Capabilities\URLAssociations" "tel" "${PROGID_PREFIX}.tel"
+  WriteRegStr ${ROOT} "Software\${PRODUCT_FILENAME}\Capabilities\URLAssociations" "callto" "${PROGID_PREFIX}.callto"
 
   ; Entry point picked up by Default Apps and the ms-settings deep link.
-  WriteRegStr ${ROOT} "Software\RegisteredApplications" "Rocket.Chat" "Software\Rocket.Chat\Capabilities"
+  WriteRegStr ${ROOT} "Software\RegisteredApplications" "${PRODUCT_FILENAME}" "Software\${PRODUCT_FILENAME}\Capabilities"
 !macroend
 
 !macro unregisterTelephonyCapabilities
@@ -83,13 +100,13 @@
 !macroend
 
 !macro deleteTelephonyCapabilities ROOT
-  DeleteRegValue ${ROOT} "Software\RegisteredApplications" "Rocket.Chat"
-  DeleteRegKey ${ROOT} "Software\Rocket.Chat\Capabilities"
-  DeleteRegKey /ifempty ${ROOT} "Software\Rocket.Chat"
-  DeleteRegKey ${ROOT} "Software\Classes\RocketChat.tel"
-  DeleteRegKey ${ROOT} "Software\Classes\RocketChat.callto"
-  ; Prior versions may have created RocketChat.sip; clean it up just in case.
-  DeleteRegKey ${ROOT} "Software\Classes\RocketChat.sip"
+  DeleteRegValue ${ROOT} "Software\RegisteredApplications" "${PRODUCT_FILENAME}"
+  DeleteRegKey ${ROOT} "Software\${PRODUCT_FILENAME}\Capabilities"
+  DeleteRegKey /ifempty ${ROOT} "Software\${PRODUCT_FILENAME}"
+  DeleteRegKey ${ROOT} "Software\Classes\${PROGID_PREFIX}.tel"
+  DeleteRegKey ${ROOT} "Software\Classes\${PROGID_PREFIX}.callto"
+  ; Prior versions may have created the sip ProgId; clean it up just in case.
+  DeleteRegKey ${ROOT} "Software\Classes\${PROGID_PREFIX}.sip"
 !macroend
 
 !macro disableAutoUpdates

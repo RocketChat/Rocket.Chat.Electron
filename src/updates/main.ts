@@ -6,6 +6,8 @@ import { autoUpdater } from 'electron-updater';
 import type { NsisUpdater, VerifyUpdateCodeSignature } from 'electron-updater';
 import { gt as semverGt, inc as semverInc } from 'semver';
 
+import { publish } from '../../electron-builder.json';
+import brand from '../brand.json';
 import { loggers } from '../logging/scopes';
 import { listen, dispatch, select } from '../store';
 import type { RootState } from '../store/rootReducer';
@@ -165,9 +167,10 @@ const loadConfiguration = async (): Promise<UpdateConfiguration> => {
       updateChannel,
     }: RootState) => ({
       isUpdatingAllowed:
-        (process.platform === 'linux' && !!process.env.APPIMAGE) ||
-        (process.platform === 'win32' && !process.windowsStore) ||
-        (process.platform === 'darwin' && !process.mas),
+        RELEASE_FEED !== null &&
+        ((process.platform === 'linux' && !!process.env.APPIMAGE) ||
+          (process.platform === 'win32' && !process.windowsStore) ||
+          (process.platform === 'darwin' && !process.mas)),
       updateStore: detectUpdateStore(),
       isEachUpdatesSettingConfigurable: true,
       isUpdatingEnabled,
@@ -883,14 +886,11 @@ export const setupUpdateLabelFlow = (): void => {
   });
 };
 
-// Must equal `publish` in electron-builder.json, which writes the feed a
-// release build reads first.
-export const RELEASE_FEED = {
-  provider: 'github',
-  owner: 'RocketChat',
-  repo: 'Rocket.Chat.Electron',
-  vPrefixedTagName: false,
-} as const;
+type FeedOptions = Parameters<typeof autoUpdater.setFeedURL>[0];
+
+// electron-builder writes the same entry into the package. A white-label build
+// without a feed of its own has none and does not update itself.
+export const RELEASE_FEED = (publish?.[0] ?? null) as FeedOptions | null;
 
 let isPullRequestFeedSet = false;
 
@@ -933,7 +933,10 @@ const applyUpdateChannel = (channel: string): void => {
       url: getPullRequestFeedUrl(pr),
     });
     isPullRequestFeedSet = true;
-  } else if (isPullRequestFeedSet || isPullRequestBuild(app.getVersion())) {
+  } else if (
+    RELEASE_FEED !== null &&
+    (isPullRequestFeedSet || isPullRequestBuild(app.getVersion()))
+  ) {
     // A pull request build reads its own feed first.
     autoUpdater.setFeedURL(RELEASE_FEED);
     isPullRequestFeedSet = false;
@@ -960,6 +963,10 @@ const resolveUpdateChannel = ({
   updateChannel,
   isEachUpdatesSettingConfigurable,
 }: UpdateConfiguration): string => {
+  // The feed of a brand holds only the "latest" files.
+  if (brand.isWhiteLabel) {
+    return 'latest';
+  }
   const buildChannel = getBuildChannel(app.getVersion());
   return isEachUpdatesSettingConfigurable &&
     parsePullRequestChannel(buildChannel) !== null &&

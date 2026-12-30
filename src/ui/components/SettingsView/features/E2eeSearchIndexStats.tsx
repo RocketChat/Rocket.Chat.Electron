@@ -37,7 +37,7 @@ const unavailableKeyOf = (reason: E2EESearchIndexUnavailableReason) =>
 
 // The commands stay on one line, so that the reader can copy them.
 const COMMANDS =
-  /(--password-store=gnome-libsecret|sudo snap connect rocketchat-desktop:password-manager-service)/;
+  /(--password-store=gnome-libsecret|sudo snap connect \S+:password-manager-service)/;
 const withCommands = (text: string) =>
   text.split(COMMANDS).map((part, index) =>
     index % 2 ? (

@@ -1,13 +1,6 @@
 {
   "files": ["app/**/*", "package.json"],
-  "extraResources": [
-    "build/icon.ico",
-    {
-      "from": "build/RocketChatDefaultAppAssociations.xml",
-      "to": "RocketChatDefaultAppAssociations.xml"
-    },
-    "servers.json"
-  ],
+  "extraResources": ["build/icon.ico", "servers.json"],
   "appId": "chat.rocket",
   "protocols": [
     { "name": "Rocket.Chat", "schemes": ["rocketchat"] },
@@ -21,7 +14,7 @@
     "bundleVersion": "261203",
     "helperBundleId": "chat.rocket.electron.helper",
     "type": "distribution",
-    "artifactName": "rocketchat-${version}-${os}.${ext}",
+    "artifactName": "${name}-${version}-${os}.${ext}",
     "mergeASARs": false,
     "extendInfo": {
       "NSMicrophoneUsageDescription": "I need access to your microphone to record the audio you want to send.",
@@ -60,7 +53,7 @@
     "entitlementsLoginHelper": "build/entitlements.mas.inherit.plist",
     "hardenedRuntime": false,
     "asarUnpack": ["node_modules"],
-    "artifactName": "rocketchat-${version}-mas.${ext}"
+    "artifactName": "${name}-${version}-mas.${ext}"
   },
   "win": {
     "target": [
@@ -82,7 +75,7 @@
     "verifyUpdateCodeSignature": true,
     "requestedExecutionLevel": "asInvoker",
     "signAndEditExecutable": true,
-    "artifactName": "rocketchat-${version}-${os}-${arch}.${ext}",
+    "artifactName": "${name}-${version}-${os}-${arch}.${ext}",
     "signtoolOptions": {
       "sign": "./build/winSignKms.js",
       "signingHashAlgorithms": ["sha256"],
@@ -139,10 +132,10 @@
         "MimeType": "x-scheme-handler/rocketchat;x-scheme-handler/callto;x-scheme-handler/tel;"
       }
     },
-    "artifactName": "rocketchat-${version}-${os}-${arch}.${ext}"
+    "artifactName": "${name}-${version}-${os}-${arch}.${ext}"
   },
   "deb": {
-    "fpm": ["--after-install=build/linux/postinst.sh"],
+    "afterInstall": "build/linux/postinst.sh",
     "recommends": ["xdg-desktop-portal", "xdg-desktop-portal-gtk"]
   },
   "rpm": {

@@ -1,3 +1,4 @@
+import brand from '../../brand.json';
 import { ServerUrlResolutionStatus } from '../common';
 import { convertToURL, resolveServerUrl } from '../main';
 
@@ -73,6 +74,17 @@ describe('resolveServerUrl', () => {
 
   it('convertToURL is used for bare hostnames', () => {
     expect(convertToURL('chat.example').hostname).toBe('chat.example');
+  });
+
+  it('does not guess a rocket.chat address in a white-label build', async () => {
+    const replaced = jest.replaceProperty(brand, 'isWhiteLabel', true);
+    invoke.mockRejectedValue(new Error('unreachable'));
+
+    const [url, status] = await resolveServerUrl('myworkspace');
+    replaced.restore();
+
+    expect(status).toBe(ServerUrlResolutionStatus.INVALID);
+    expect(url).toBe('https://myworkspace/');
   });
 
   it('retries as a rocket.chat subdomain for bare-word input and returns INVALID on failure', async () => {

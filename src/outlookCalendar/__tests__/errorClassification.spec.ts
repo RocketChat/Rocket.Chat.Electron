@@ -204,7 +204,7 @@ describe('generateUserFriendlyMessage', () => {
     [
       (
         | 'exchange'
-        | 'rocket_chat'
+        | 'workspace'
         | 'desktop_app'
         | 'network'
         | 'authentication'
@@ -214,7 +214,7 @@ describe('generateUserFriendlyMessage', () => {
     ]
   >([
     ['exchange', 'Exchange Server'],
-    ['rocket_chat', 'Rocket.Chat Server'],
+    ['workspace', 'Rocket.Chat Server'],
     ['desktop_app', 'Desktop Application'],
     ['network', 'Network Connection'],
     ['authentication', 'Authentication'],

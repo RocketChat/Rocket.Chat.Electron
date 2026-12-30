@@ -1,6 +1,7 @@
 import type { Keys as IconName } from '@rocket.chat/icons';
 import type { ComponentType } from 'react';
 
+import brand from '../brand.json';
 import type { Surfaces } from '../ui/windowChrome/appearance';
 import { AdvancedSection } from './sections/AdvancedSection';
 import { AppearanceSection } from './sections/AppearanceSection';
@@ -125,7 +126,9 @@ export const SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
     ],
     settingAvailability: {
       'settings.options.uiPreview': (context) =>
-        developerModeOnly(context) && context.serverCount > 0,
+        !brand.isWhiteLabel &&
+        developerModeOnly(context) &&
+        context.serverCount > 0,
     },
     Component: AppearanceSection,
   },
@@ -204,7 +207,7 @@ export const SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
       'dialog.about.updateChannel.label': ({
         isDeveloperModeEnabled,
         canUpdate,
-      }) => isDeveloperModeEnabled && canUpdate,
+      }) => !brand.isWhiteLabel && isDeveloperModeEnabled && canUpdate,
       'settings.options.verboseOutlookLogging': developerModeOnly,
       'settings.options.detailedEventsLogging': developerModeOnly,
       'settings.options.debugLogging': developerModeOnly,

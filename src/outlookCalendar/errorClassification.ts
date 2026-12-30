@@ -84,7 +84,7 @@ const ERROR_PATTERNS: Array<{
   {
     pattern: /Request failed with status code 401.*rocket.*chat/i,
     classification: {
-      source: 'rocket_chat',
+      source: 'workspace',
       severity: 'high',
       code: 'RC_UNAUTHORIZED',
       userMessage: 'Authentication with Rocket.Chat server failed.',
@@ -98,7 +98,7 @@ const ERROR_PATTERNS: Array<{
   {
     pattern: /Request failed with status code 500.*rocket.*chat/i,
     classification: {
-      source: 'rocket_chat',
+      source: 'workspace',
       severity: 'high',
       code: 'RC_SERVER_ERROR',
       userMessage: 'Rocket.Chat server encountered an internal error.',
@@ -112,7 +112,7 @@ const ERROR_PATTERNS: Array<{
   {
     pattern: /calendar.*not.*enabled|calendar.*feature.*disabled/i,
     classification: {
-      source: 'rocket_chat',
+      source: 'workspace',
       severity: 'medium',
       code: 'RC_CALENDAR_DISABLED',
       userMessage:
@@ -323,7 +323,7 @@ export function generateUserFriendlyMessage(
     case 'exchange':
       sourceDescription = 'Exchange Server';
       break;
-    case 'rocket_chat':
+    case 'workspace':
       sourceDescription = 'Rocket.Chat Server';
       break;
     case 'desktop_app':

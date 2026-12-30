@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 479 128">
+  <rect y="16" width="96" height="96" rx="18" fill="#0b7a75" />
+  <path fill="#fff" transform="translate(0 16) scale(.1875)" d="M212 96h88l132 320h-84l-24-64H188l-24 64H80zm44 104-40 88h80z" />
+  <text x="120" y="85" font-family="sans-serif" font-size="60" font-weight="700" textLength="350" lengthAdjust="spacingAndGlyphs" fill="#0b7a75">Acme Chat</text>
+</svg>

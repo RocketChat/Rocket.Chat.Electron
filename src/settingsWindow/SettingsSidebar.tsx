@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { useSelector } from 'react-redux';
 
 import packageJson from '../../package.json';
+import brand from '../brand.json';
 import type { RootState } from '../store/rootReducer';
 import { NavRow } from '../ui/windowChrome/NavRow';
 import type { Surfaces } from '../ui/windowChrome/appearance';
@@ -101,9 +102,9 @@ export const SettingsSidebar = ({
   // Straight from package.json rather than through `packageJsonInformation`:
   // that module is main-process only, and importing it here would pull
   // child_process and the root window into the settings bundle.
-  const copyright = `© 2016-${new Date().getFullYear()}, ${
-    packageJson.productName
-  }`;
+  const copyright = brand.isWhiteLabel
+    ? packageJson.copyright
+    : `© 2016-${new Date().getFullYear()}, ${packageJson.productName}`;
 
   return (
     <Box

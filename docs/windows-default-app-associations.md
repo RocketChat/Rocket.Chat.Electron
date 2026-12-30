@@ -53,6 +53,12 @@ The `RocketChat.tel` and `RocketChat.callto` ProgIDs are the same ones
 the installer registers under `HKLM\SOFTWARE\Classes\` on per-machine
 MSI installs, so the XML is ready to consume as-is.
 
+The names in this document follow the product. For a product named "Acme
+Chat", the file is `AcmeChatDefaultAppAssociations.xml` and the ProgIDs are
+`AcmeChat.tel` and `AcmeChat.callto` (the executable name without dots and
+spaces). The install folder and the registry keys use `Acme Chat`
+instead of `Rocket.Chat`.
+
 Important: `SET_DEFAULT_ASSOCIATIONS` only wires Windows defaults for
 `tel:`/`callto:`. It does not enable Rocket.Chat telephony by itself;
 admins still need to enable telephony through overridden Rocket.Chat settings.
@@ -81,8 +87,10 @@ When set, the installer:
 
 On uninstall the policy value is removed only if the sentinel says we
 wrote it AND the value still points at our XML. Other values under the
-`System` policy key are left untouched. Major upgrades skip cleanup so
-the policy survives version bumps.
+`System` policy key are left untouched. If another app or an administrator
+had set the policy before, and that XML file still exists, the uninstall
+writes the earlier value back. Major upgrades skip cleanup so the policy
+survives version bumps.
 
 Caveats:
 

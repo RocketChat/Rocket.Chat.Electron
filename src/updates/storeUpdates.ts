@@ -1,5 +1,6 @@
 import { app, shell } from 'electron';
 
+import brand from '../brand.json';
 import type { UpdateStore } from './common';
 
 /**
@@ -290,6 +291,11 @@ const STORE_DETECTION_ORDER: Exclude<UpdateStore, null>[] = [
  * the dev-only `ROCKETCHAT_SIMULATE_STORE` override apply.
  */
 export const detectUpdateStore = (): UpdateStore => {
+  // The adapters read the store listings of Rocket.Chat.
+  if (brand.isWhiteLabel) {
+    return null;
+  }
+
   for (const store of STORE_DETECTION_ORDER) {
     if (STORE_ADAPTERS[store].detect()) {
       return store;

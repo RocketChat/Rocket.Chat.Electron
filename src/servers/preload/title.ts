@@ -1,3 +1,4 @@
+import { productName } from '../../../package.json';
 import { dispatch } from '../../store';
 import { WEBVIEW_TITLE_CHANGED } from '../../ui/actions';
 import { redactServerUrl } from '../common';
@@ -7,12 +8,17 @@ import { runWhenPreloadReady } from './whenPreloadReady';
 const applyTitle = (title: string): void => {
   const url = getServerUrl();
 
-  if (title === 'Rocket.Chat' && new URL(url).host !== 'open.rocket.chat') {
+  // A server without its own name sends ours. A white-label build replaces our
+  // name in the code, so the comparison uses lowercase.
+  if (
+    title.toLowerCase() === 'rocket.chat' &&
+    new URL(url).host !== 'open.rocket.chat'
+  ) {
     dispatch({
       type: WEBVIEW_TITLE_CHANGED,
       payload: {
         url,
-        title: `${title} - ${redactServerUrl(url)}`,
+        title: `${productName} - ${redactServerUrl(url)}`,
       },
     });
     return;

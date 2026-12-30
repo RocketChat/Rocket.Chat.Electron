@@ -1,5 +1,8 @@
+import brand from '../../brand.json';
 import type { RootState } from '../../store/rootReducer';
 import {
+  selectCanUsePullRequestChannels,
+  selectCanUseUiPreviews,
   selectGlobalBadge,
   selectGlobalBadgeCount,
   selectGlobalBadgeText,
@@ -10,6 +13,21 @@ const state = (servers: any[]): RootState =>
   ({ servers }) as unknown as RootState;
 
 describe('ui/selectors', () => {
+  it('offers no builds of Rocket.Chat in a white-label build', () => {
+    const rootState = {
+      isDeveloperModeEnabled: true,
+      isPullRequestUpdatesEnabled: true,
+      isEachUpdatesSettingConfigurable: true,
+    } as unknown as RootState;
+    expect(selectCanUsePullRequestChannels(rootState)).toBe(true);
+    expect(selectCanUseUiPreviews(rootState)).toBe(true);
+
+    const replaced = jest.replaceProperty(brand, 'isWhiteLabel', true);
+    expect(selectCanUsePullRequestChannels(rootState)).toBe(false);
+    expect(selectCanUseUiPreviews(rootState)).toBe(false);
+    replaced.restore();
+  });
+
   it('computes a numeric global badge from server badge counts', () => {
     expect(selectGlobalBadge(state([{ badge: 2 }, { badge: 3 }]))).toBe(5);
     expect(selectGlobalBadgeCount(state([{ badge: 2 }, { badge: '•' }]))).toBe(

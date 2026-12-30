@@ -3,6 +3,7 @@ import { fileURLToPath, pathToFileURL } from 'url';
 import type { WebContents } from 'electron';
 import { BrowserWindow, net } from 'electron';
 
+import brand from '../../../brand.json';
 import { handle } from '../../../ipc/main';
 import { loggers } from '../../../logging/scopes';
 import { dispatch, select } from '../../../store';
@@ -153,6 +154,9 @@ const failure = (error: unknown) => ({
 const isDeveloperModeEnabled = () => select(selectIsDeveloperModeEnabled);
 
 export const isUiPreviewAllowed = async (): Promise<boolean> => {
+  if (brand.isWhiteLabel) {
+    return false;
+  }
   if (isDeveloperModeEnabled()) {
     return true;
   }

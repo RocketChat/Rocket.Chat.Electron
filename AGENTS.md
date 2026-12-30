@@ -89,6 +89,12 @@ before you work in that area.
   `--allow-unverified-ref` or `--allow-missing-translations` only when the
   release owner explicitly agrees.
   [docs/release-process.md](docs/release-process.md)
+- **White-label builds**: every text, file name and link in the app goes to users
+  of other brands. Write our name as `Rocket.Chat`, because the build replaces
+  only that spelling. Take names from `package.json` and links from
+  `src/brand.json`. Never commit a `branding/` folder to the Rocket.Chat
+  repository. The fork of a company must commit it.
+  [docs/white-label.md](docs/white-label.md)
 - **Dependency patches**: put each patch in the system that already owns its
   package (`.yarn/patches/` or `patches/`). Never add an `@ewsjs/xhr` patch to
   `patches/`. [docs/build-and-packaging.md](docs/build-and-packaging.md)
@@ -140,7 +146,8 @@ Read the doc that matches the task. Do not scan `docs/` wholesale.
   [skills/feature-tour/SKILL.md](skills/feature-tour/SKILL.md).
 - The build, `src/public` and `app/`, patches, `yarn build-assets`, code
   signing and `mac.bundleVersion`:
-  [docs/build-and-packaging.md](docs/build-and-packaging.md).
+  [docs/build-and-packaging.md](docs/build-and-packaging.md). A build with
+  another brand: [docs/white-label.md](docs/white-label.md).
 - Release commands and guards:
   [docs/release-process.md](docs/release-process.md). The `ship-release`
   skill drives the whole flow. Expired CI credentials:

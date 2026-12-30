@@ -2,6 +2,8 @@ import type * as fsPromisesType from 'node:fs/promises';
 
 import * as jsonwebtoken from 'jsonwebtoken';
 
+import packageJson from '../../../package.json';
+import brand from '../../brand.json';
 import { listen, select, dispatch } from '../../store';
 import {
   WEBVIEW_SERVER_SUPPORTED_VERSIONS_UPDATED,
@@ -3499,6 +3501,48 @@ describe('supportedVersions/main.ts', () => {
       );
 
       expect(result).toBeNull();
+    });
+  });
+
+  describe('getExpirationMessageTranslated in a white-label build', () => {
+    const translate = () =>
+      getExpirationMessageTranslated(
+        {
+          en: {
+            body: '{{instance_domain}} runs Rocket.Chat (v{{instance_version}}). Please check: https://go.rocket.chat/i/supported-versions',
+          },
+        },
+        {
+          description: 'body',
+          link: 'https://go.rocket.chat/i/update',
+        } as any,
+        new Date(Date.now() + 86400000),
+        'en',
+        'My Server',
+        'https://acme.rocket.chat',
+        '7.0.0'
+      );
+
+    it('replaces our name and our links, but not the address of the workspace', () => {
+      const replaced = [
+        jest.replaceProperty(brand, 'isWhiteLabel', true),
+        jest.replaceProperty(packageJson, 'productName', 'Acme Chat'),
+      ];
+      const result = translate();
+      replaced.forEach((property) => property.restore());
+
+      expect(result?.description).toBe(
+        `https://acme.rocket.chat runs Acme Chat (v7.0.0). Please check: ${brand.supportedVersionsUrl}`
+      );
+      expect(result?.link).toBe('');
+    });
+
+    it('keeps the texts and the link in our own app', () => {
+      expect(translate()).toMatchObject({
+        description:
+          'https://acme.rocket.chat runs Rocket.Chat (v7.0.0). Please check: https://go.rocket.chat/i/supported-versions',
+        link: 'https://go.rocket.chat/i/update',
+      });
     });
   });
 

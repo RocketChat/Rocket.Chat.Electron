@@ -12,12 +12,13 @@ import {
 const dispatchMock = jest.fn();
 let stats: E2EESearchServerIndexStats[] | null = null;
 let requestedSection: { id: string } | null = null;
+let texts: Record<string, string> = {};
 const scrollIntoView = jest.fn();
 
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (key: string, options?: Record<string, unknown>) =>
-      options ? `${key} ${JSON.stringify(options)}` : key,
+      texts[key] ?? (options ? `${key} ${JSON.stringify(options)}` : key),
   }),
 }));
 
@@ -40,6 +41,7 @@ describe('E2eeSearchIndexStats', () => {
     dispatchMock.mockClear();
     stats = null;
     requestedSection = null;
+    texts = {};
     scrollIntoView.mockClear();
     // jsdom has no layout, so it does not implement scrollIntoView.
     Element.prototype.scrollIntoView = scrollIntoView;
@@ -224,6 +226,26 @@ describe('E2eeSearchIndexStats', () => {
         ];
         render(<E2eeSearchIndexStats />);
         expect(screen.getByText(`${key}.unavailable.snap`)).toBeInTheDocument();
+      }
+    );
+
+    it.each(['rocketchat-desktop', 'acme-chat'])(
+      'shows the command for the snap %s as code',
+      (snapName) => {
+        const command = `sudo snap connect ${snapName}:password-manager-service`;
+        texts = {
+          [`${key}.unavailable.snap`]: `Run ${command} in a terminal.`,
+        };
+        stats = [
+          {
+            serverUrl: 'https://a.example.com',
+            users: 0,
+            bytesOnDisk: 0,
+            unavailable: 'basic-text-backend',
+          },
+        ];
+        render(<E2eeSearchIndexStats />);
+        expect(screen.getByText(command).tagName).toBe('CODE');
       }
     );
 

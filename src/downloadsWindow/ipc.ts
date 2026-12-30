@@ -103,7 +103,7 @@ const buildDownloadsWindow = async (focusOnShow: boolean): Promise<void> => {
     ...(savedBounds ?? { width, height, x, y }),
     minWidth: WINDOW_MIN_WIDTH,
     minHeight: WINDOW_MIN_HEIGHT,
-    title: 'Downloads - Rocket.Chat',
+    title: `Downloads - ${app.name}`,
     // The toolbar doubles as the title bar wherever the platform allows it, so
     // the window shows one header instead of a native title bar stacked on an
     // in-app one.

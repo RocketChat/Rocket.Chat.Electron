@@ -2,6 +2,7 @@ import fs from 'fs';
 
 import { app } from 'electron';
 
+import brand from '../../brand.json';
 import { ABOUT_DIALOG_UPDATE_CHANNEL_CHANGED } from '../../ui/actions';
 // eslint-disable-next-line import/order
 import {
@@ -260,6 +261,14 @@ describe('updates/setupUpdates', () => {
       }
     );
 
+    it('reads the latest files of a white-label feed on every channel', async () => {
+      const replaced = jest.replaceProperty(brand, 'isWhiteLabel', true);
+      withChannel('beta');
+      await setupUpdates();
+      replaced.restore();
+      expect(readyChannel()).toBe('latest');
+    });
+
     it('keeps the same rules when the user changes the channel', async () => {
       withChannel('alpha');
       await setupUpdates();
@@ -472,8 +481,22 @@ describe('updates/setupUpdates', () => {
     });
   });
 
-  it('names the same release feed as electron-builder.json', () => {
-    const { publish } = jest.requireActual('../../../electron-builder.json');
-    expect([RELEASE_FEED]).toEqual(publish);
+  it('turns updates off in a build without a release feed', async () => {
+    jest.resetModules();
+    jest.doMock('../../../electron-builder.json', () => ({ publish: null }));
+    try {
+      const withoutFeed = await import('../main');
+      await withoutFeed.setupUpdates();
+    } finally {
+      jest.dontMock('../../../electron-builder.json');
+    }
+
+    expect(dispatch).toHaveBeenCalledWith({
+      type: UPDATES_READY,
+      payload: expect.objectContaining({ isUpdatingAllowed: false }),
+    });
+    expect(autoUpdater.setFeedURL).not.toHaveBeenCalled();
+    expect(autoUpdater.addListener).not.toHaveBeenCalled();
+    expect(listeners.has(ABOUT_DIALOG_UPDATE_CHANNEL_CHANGED)).toBe(false);
   });
 });

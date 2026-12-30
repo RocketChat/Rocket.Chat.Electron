@@ -14,6 +14,7 @@ import {
   ownerOnlyFileMode,
   tightenExistingFile,
 } from '../../app/main/ownerOnlyFile';
+import brand from '../../brand.json';
 import { loggers } from '../../logging/scopes';
 import { serializeCertificate } from '../../navigation/serializeCertificate';
 import { dispatch, listen, select } from '../../store';
@@ -30,6 +31,7 @@ import {
   WEBVIEW_GIT_COMMIT_HASH_CHANGED,
 } from '../../ui/actions';
 import * as urls from '../../urls';
+import { replaceOurName } from '../../utils/brandName';
 import { redactServerUrl } from '../common';
 import type { Server } from '../common';
 import type {
@@ -468,14 +470,26 @@ export const getExpirationMessageTranslated = (
     return null;
   }
 
+  // These texts come from our release server, so the build of a white-label app
+  // cannot replace the name and the links in them.
+  const applyBrand = (text: string) =>
+    brand.isWhiteLabel
+      ? replaceOurName(text).replace(
+          /https:\/\/[\w.-]*\brocket\.chat\S*/g,
+          () => urls.docs.supportedVersions
+        )
+      : text;
+
   const getTranslation = (key: string) =>
-    key && i18nLang[key] ? applyParams(i18nLang[key], params) : undefined;
+    key && i18nLang[key]
+      ? applyParams(applyBrand(i18nLang[key]), params)
+      : undefined;
 
   const translatedMessage = {
     title: getTranslation(message.title),
     subtitle: getTranslation(message.subtitle),
     description: getTranslation(message.description),
-    link: message.link,
+    link: brand.isWhiteLabel ? '' : message.link,
   };
 
   return translatedMessage;

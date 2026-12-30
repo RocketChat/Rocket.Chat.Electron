@@ -12,6 +12,13 @@ jest.mock('../../store', () => ({
   listen: (...args: unknown[]) => mockListen(...args),
 }));
 
+const mockAllowHandedOutSource = jest.fn();
+
+jest.mock('../../screenSharing/screenCaptureRequests', () => ({
+  allowHandedOutSource: (...args: unknown[]) =>
+    mockAllowHandedOutSource(...args),
+}));
+
 jest.mock('../main', () => ({
   isJitsiServerAllowed: jest.fn(),
 }));
@@ -28,11 +35,11 @@ type Handler = (
 ) => Promise<unknown>;
 
 describe('jitsi/ipc', () => {
-  const callFrom = (url: string, claimedOrigin = url) =>
-    (mockHandle.mock.calls[0][1] as Handler)({ getURL: () => url }, [
-      {},
-      claimedOrigin,
-    ]);
+  const callFrom = (
+    url: string,
+    claimedOrigin = url,
+    page = { getURL: () => url }
+  ) => (mockHandle.mock.calls[0][1] as Handler)(page, [{}, claimedOrigin]);
 
   let isJitsiServerAllowedMock: jest.MockedFunction<
     typeof isJitsiServerAllowedType
@@ -42,6 +49,7 @@ describe('jitsi/ipc', () => {
     jest.resetModules();
     mockHandle.mockClear();
     mockListen.mockClear();
+    mockAllowHandedOutSource.mockClear();
     mockGetSources.mockReset();
     mockGetSources.mockResolvedValue([{ id: 'a' }, { id: 'b' }]);
 
@@ -64,6 +72,7 @@ describe('jitsi/ipc', () => {
       'https://a.example/room'
     );
     expect(mockGetSources).not.toHaveBeenCalled();
+    expect(mockAllowHandedOutSource).not.toHaveBeenCalled();
   });
 
   it('returns sources on the same call the user allows', async () => {
@@ -72,7 +81,13 @@ describe('jitsi/ipc', () => {
       dontAskAgain: false,
     });
 
-    await expect(callFrom('https://a.example/room')).resolves.toHaveLength(2);
+    const url = 'https://a.example/room';
+    const page = { getURL: () => url };
+    await expect(callFrom(url, url, page)).resolves.toHaveLength(2);
+    const [[allowedPage, allowedUrl]] = mockAllowHandedOutSource.mock.calls;
+    // The runner cannot report a failed comparison of objects with functions.
+    expect(allowedPage === page).toBe(true);
+    expect(allowedUrl).toBe(url);
     await callFrom('https://a.example/other');
     expect(isJitsiServerAllowedMock).toHaveBeenCalledTimes(1);
   });

@@ -26,6 +26,11 @@ import {
   prewarmDesktopCapturerCacheIfPermitted,
 } from '../screenSharing/desktopCapturerCache';
 import { requestViaPickerWindow } from '../screenSharing/popoutPickerRequest';
+import {
+  allowHandedOutSource,
+  requestScreenCapture,
+  setScreenSourcePicker,
+} from '../screenSharing/screenCaptureRequests';
 import { isScreenCaptureSettingsUrl } from '../screenSharing/screenCaptureSettingsUrls';
 import type {
   DisplayMediaCallback,
@@ -406,6 +411,16 @@ const createInternalPickerHandler =
     originWindow?: BrowserWindow
   ) => void) =>
   (cb, originWindow) => {
+    // The picker gives one answer, so this request replaces a waiting relay.
+    const replacedRelay = screenPickerRelay;
+    clearScreenPickerRelay();
+    if (replacedRelay && !replacedRelay.caller.isDestroyed()) {
+      replacedRelay.caller.send(
+        'video-call-window/screen-sharing-source-responded',
+        null
+      );
+    }
+
     if (
       originWindow &&
       originWindow !== videoCallWindow &&
@@ -572,57 +587,47 @@ const setupWebviewHandlers = (webContents: WebContents) => {
     // time via `call?.isSharedSession`.
     const call = activeCall;
     try {
-      // useSystemPicker is an experimental macOS 15+ option; not available on other platforms.
-      // We set it to false unconditionally and use the callback handler on all platforms to
-      // enable custom source selection (including PipeWire on Wayland via XDG portal).
-      webviewWebContents.session.setDisplayMediaRequestHandler(
-        (request, cb) => {
-          try {
-            const originWindow = resolveStandaloneOriginWindow(request.frame);
-            // The root window can't originate a request on this session, and
-            // the call window itself is handled by the internal picker path
-            // below — only a genuine popout (e.g. a webapp window.open) needs
-            // its own picker window.
-            const popoutOrigin =
-              originWindow && originWindow !== videoCallWindow
-                ? originWindow
-                : null;
+      setScreenSourcePicker(webviewWebContents.session, (frame, cb) => {
+        try {
+          const originWindow = resolveStandaloneOriginWindow(frame);
+          // The root window can't originate a request on this session, and
+          // the call window itself is handled by the internal picker path
+          // below — only a genuine popout (e.g. a webapp window.open) needs
+          // its own picker window.
+          const popoutOrigin =
+            originWindow && originWindow !== videoCallWindow
+              ? originWindow
+              : null;
 
-            // On a shared session, route by originating frame: in-call requests
-            // use the call window's picker; anything else (the main server
-            // webview, or a popout sharing this session) falls back to the
-            // server-view picker.
-            if (call?.isSharedSession) {
-              const originWebContents = request.frame
-                ? electronWebContents.fromFrame(request.frame)
-                : null;
-              const fromCallWindow =
-                !!originWebContents &&
-                originWebContents.hostWebContents?.id ===
-                  videoCallWindow?.webContents.id;
-              if (!fromCallWindow) {
-                // Electron's own callback type omits `null`, but its runtime
-                // accepts (and requires) it for a clean deny — see DisplayMediaCallback.
-                handleServerViewDisplayMediaRequest(
-                  cb as DisplayMediaCallback,
-                  popoutOrigin ?? undefined
-                );
-                return;
-              }
+          // On a shared session, route by originating frame: in-call requests
+          // use the call window's picker; anything else (the main server
+          // webview, or a popout sharing this session) falls back to the
+          // server-view picker.
+          if (call?.isSharedSession) {
+            const originWebContents = frame
+              ? electronWebContents.fromFrame(frame)
+              : null;
+            const fromCallWindow =
+              !!originWebContents &&
+              originWebContents.hostWebContents?.id ===
+                videoCallWindow?.webContents.id;
+            if (!fromCallWindow) {
+              handleServerViewDisplayMediaRequest(
+                cb,
+                popoutOrigin ?? undefined
+              );
+              return;
             }
-            currentProvider.handleDisplayMediaRequest(
-              cb as DisplayMediaCallback,
-              popoutOrigin ?? undefined
-            );
-          } catch (error) {
-            console.error('Error in screen picker handler:', error);
-            // See boundary-cast note above: Electron's runtime accepts null
-            // for a clean deny even though its callback type omits it.
-            (cb as DisplayMediaCallback)(null);
           }
-        },
-        { useSystemPicker: false } // Always false - portal handled via callback on Linux
-      );
+          currentProvider.handleDisplayMediaRequest(
+            cb,
+            popoutOrigin ?? undefined
+          );
+        } catch (error) {
+          console.error('Error in screen picker handler:', error);
+          cb(null);
+        }
+      });
     } catch (error) {
       console.error('Error setting up display media request handler:', error);
     }
@@ -666,6 +671,15 @@ const setupWebviewHandlers = (webContents: WebContents) => {
         async (_webContents, permission, callback, details) => {
           if (permission === 'media') {
             const { mediaTypes = [] } = details as MediaAccessPermissionRequest;
+            // Only a screen request names no camera or microphone.
+            if (mediaTypes.length === 0) {
+              requestScreenCapture(
+                _webContents,
+                details.requestingUrl,
+                callback
+              );
+              return;
+            }
             try {
               await handleMediaPermissionRequest(
                 mediaTypes as ReadonlyArray<'audio' | 'video'>,
@@ -1316,6 +1330,12 @@ const openVideoCallWindow = async (
         switch (permission) {
           case 'media': {
             const { mediaTypes = [] } = details as MediaAccessPermissionRequest;
+            // Only a screen request names no camera or microphone, and the page
+            // of the window itself never shares a screen.
+            if (mediaTypes.length === 0) {
+              callback(false);
+              return;
+            }
             try {
               await handleMediaPermissionRequest(
                 mediaTypes as ReadonlyArray<'audio' | 'video'>,
@@ -1608,12 +1628,14 @@ export const startVideoCallWindowHandler = (): void => {
     const listener = (_event: Event, sourceId: string | null): void => {
       clearScreenPickerRelay();
       if (!callerWebContents.isDestroyed()) {
+        if (sourceId) allowHandedOutSource(callerWebContents, callerUrl);
         callerWebContents.send(
           'video-call-window/screen-sharing-source-responded',
           sourceId
         );
       }
     };
+    const callerUrl = callerWebContents.getURL();
     screenPickerRelay = { listener, caller: callerWebContents };
     ipcMain.on('video-call-window/screen-sharing-source-responded', listener);
     callerWebContents.once('destroyed', clearScreenPickerRelay);

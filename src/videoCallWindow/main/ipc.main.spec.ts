@@ -157,12 +157,20 @@ jest.mock('../../utils/browserLauncher', () => ({
 }));
 // The screen picker module is dynamically imported by setupWebviewHandlers; a
 // lightweight stub keeps that async branch from throwing.
-jest.mock('../../screenSharing/screenPicker', () => ({
-  createScreenPicker: jest.fn(() => ({
-    handleDisplayMediaRequest: jest.fn(),
-  })),
-  InternalPickerProvider: class {},
-}));
+let mockAskInternalPicker: ((callback: jest.Mock) => void) | undefined;
+jest.mock('../../screenSharing/screenPicker', () => {
+  class InternalPickerProvider {
+    handleDisplayMediaRequest = jest.fn();
+
+    setHandleRequestHandler = (handler: (callback: jest.Mock) => void) => {
+      mockAskInternalPicker = handler;
+    };
+  }
+  return {
+    createScreenPicker: jest.fn(() => new InternalPickerProvider()),
+    InternalPickerProvider,
+  };
+});
 // ScreenSharingRequestTracker only needs to be constructible + .cleanup()/.cancelAll().
 jest.mock('../../screenSharing/ScreenSharingRequestTracker', () => ({
   ScreenSharingRequestTracker: class {
@@ -1629,6 +1637,34 @@ describe('videoCallWindow/ipc — PR #3359 hardening', () => {
       );
     });
 
+    it('allows a screen request without the media permission check', async () => {
+      const { handleMediaPermissionRequest } = (await import(
+        '../../ui/main/mediaPermissions'
+      )) as any;
+      handleMediaPermissionRequest.mockClear();
+      const guest = await attachGuest(false);
+      const permissionHandler =
+        guest.session.setPermissionRequestHandler.mock.calls[0][0];
+      const { allowHandedOutSource } = await import(
+        '../../screenSharing/screenCaptureRequests'
+      );
+      const requestingUrl = 'https://call.example/room';
+      const page = {
+        getURL: () => requestingUrl,
+        isDestroyed: () => false,
+      } as any;
+      const callback = jest.fn();
+      allowHandedOutSource(page, requestingUrl);
+
+      await permissionHandler(page, 'media', callback, {
+        mediaTypes: [],
+        requestingUrl,
+      });
+
+      expect(callback.mock.calls).toEqual([[true]]);
+      expect(handleMediaPermissionRequest).not.toHaveBeenCalled();
+    });
+
     it('does NOT install a webview permission handler on a shared session', async () => {
       const guest = await attachGuest(true);
       expect(guest.session.setPermissionRequestHandler).not.toHaveBeenCalled();
@@ -1710,6 +1746,7 @@ describe('videoCallWindow/ipc — PR #3359 hardening', () => {
       const listeners: Record<string, Array<(...a: any[]) => void>> = {};
       return {
         isDestroyed: jest.fn(() => false),
+        getURL: jest.fn(() => 'https://call.example/room'),
         send: jest.fn(),
         once: jest.fn((event: string, fn: any) => {
           (listeners[event] ??= []).push(fn);
@@ -1745,6 +1782,24 @@ describe('videoCallWindow/ipc — PR #3359 hardening', () => {
 
       expect(caller.send).toHaveBeenCalledWith(CHANNEL, 'screen:1');
       expect(ipcMain.removeListener).toHaveBeenCalledWith(CHANNEL, relay);
+    });
+
+    it.each([
+      ['lets the caller capture the source the user chose', 'screen:1', true],
+      ['gives the caller no permission when the user cancels', null, false],
+    ])('%s', async (_name, sourceId, expected) => {
+      const { handler, relayListeners } = await setup();
+      const { requestScreenCapture } = await import(
+        '../../screenSharing/screenCaptureRequests'
+      );
+      const caller = { ...makePickerCaller(), session: {} } as any;
+      const allowed = jest.fn();
+
+      await handler(caller);
+      relayListeners()[0]({}, sourceId);
+      requestScreenCapture(caller, 'https://call.example/room', allowed);
+
+      expect(allowed.mock.calls).toEqual([[expected]]);
     });
 
     it('removes the relay of an unanswered request when a new request starts', async () => {
@@ -1800,6 +1855,18 @@ describe('videoCallWindow/ipc — PR #3359 hardening', () => {
 
       expect(first.send).toHaveBeenCalledWith(CHANNEL, null);
       expect(second.send).not.toHaveBeenCalled();
+    });
+
+    it('uses the answer of the picker for the last request only', async () => {
+      const { handler, ipcMain, relayListeners } = await setup();
+      const caller = makePickerCaller();
+
+      await handler(caller);
+      const [relay] = relayListeners();
+      mockAskInternalPicker?.(jest.fn());
+
+      expect(caller.send).toHaveBeenCalledWith(CHANNEL, null);
+      expect(ipcMain.removeListener).toHaveBeenCalledWith(CHANNEL, relay);
     });
 
     it('does not cancel the new request when the same caller asks again', async () => {

@@ -210,11 +210,12 @@
       "clear": "Rensa filter",
       "all": "Alla",
       "mimes": {
-        "images": "Bilder",
-        "videos": "Videor",
-        "audios": "Ljudfiler",
-        "texts": "Texter",
-        "files": "Filer"
+        "image": "Bilder",
+        "video": "Videor",
+        "audio": "Ljudfiler",
+        "text": "Texter",
+        "application": "Filer",
+        "other": "Övrigt"
       },
       "statuses": {
         "paused": "Pausad",

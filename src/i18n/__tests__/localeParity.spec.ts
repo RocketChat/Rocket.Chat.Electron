@@ -11,6 +11,27 @@ const localeFiles = readdirSync(localeDirectory).filter((file) =>
   file.endsWith('.i18n.json')
 );
 
+const DOWNLOADS_MIME_KEYS = [
+  'image',
+  'video',
+  'audio',
+  'text',
+  'application',
+  'other',
+] as const;
+
+const DOWNLOADS_MIME_LOCALES = [
+  'es',
+  'fi',
+  'fr',
+  'hu',
+  'no',
+  'pt-BR',
+  'ru',
+  'sv',
+  'zh-CN',
+] as const;
+
 // JSON.parse keeps only the last of two equal keys in one object, so a
 // duplicate silently replaces the first value. This scan reports each key
 // that occurs twice in the same object.
@@ -101,6 +122,32 @@ describe('i18n locale parity', () => {
 
     expect(findDuplicateKeys(json)).toEqual([]);
   });
+
+  it.each(DOWNLOADS_MIME_LOCALES)(
+    '%s uses the current Downloads MIME filter keys',
+    (language) => {
+      const file = `${language}.i18n.json`;
+
+      const locale = JSON.parse(
+        readFileSync(join(localeDirectory, file), 'utf8')
+      );
+
+      const mimes = locale.downloads?.filters?.mimes ?? {};
+
+      const missingKeys = DOWNLOADS_MIME_KEYS.filter(
+        (key) => typeof mimes[key] !== 'string'
+      );
+
+      const legacyKeys = ['images', 'videos', 'audios', 'texts', 'files'];
+
+      const remainingLegacyKeys = Object.keys(mimes).filter((key) =>
+        legacyKeys.includes(key)
+      );
+
+      expect(missingKeys).toEqual([]);
+      expect(remainingLegacyKeys).toEqual([]);
+    }
+  );
 
   // i18next picks `key_<category>` by the plural rules of the language, so a
   // missing form shows the English fallback.

@@ -1,6 +1,8 @@
 /* eslint-disable @typescript-eslint/no-var-requires */
 import { app, autoUpdater, screen } from 'electron';
 
+import { ROOT_WINDOW_STATE_CHANGED } from '../actions';
+
 jest.mock('electron', () => ({
   app: {
     quit: jest.fn(),
@@ -546,10 +548,13 @@ describe('applyRootWindowState', () => {
   let mockWindow: any;
   let infoSpy: jest.SpyInstance;
 
-  const applyWith = (isTrayIconEnabled: boolean) => {
+  const applyWith = (
+    isTrayIconEnabled: boolean,
+    rootWindowState = savedState
+  ) => {
     (require('../../store').select as jest.Mock).mockImplementation(
       (selector: (state: unknown) => unknown) =>
-        selector({ rootWindowState: savedState, isTrayIconEnabled })
+        selector({ rootWindowState, isTrayIconEnabled })
     );
     applyRootWindowState(mockWindow);
     const [, details] = infoSpy.mock.calls.find(
@@ -594,6 +599,13 @@ describe('applyRootWindowState', () => {
     });
   });
 
+  it('restores a saved minimized mode outside a hidden launch', () => {
+    applyWith(true, { ...savedState, minimized: true });
+
+    expect(mockWindow.minimize).toHaveBeenCalledTimes(1);
+    expect(mockWindow.show).not.toHaveBeenCalled();
+  });
+
   it('logs that the window is shown when the tray icon is disabled', () => {
     const details = applyWith(false);
 
@@ -613,12 +625,21 @@ describe('showRootWindow', () => {
 
   let mockWindow: any;
   let emitReadyToShow: () => void;
+  let emitDidFinishLoad: () => void;
   let infoSpy: jest.SpyInstance;
 
   const launch = async () => {
     const shown = rootWindowModule.showRootWindow();
     await Promise.resolve();
-    emitReadyToShow();
+    if (
+      mockWindow.once.mock.calls.some(
+        ([event]: [string]) => event === 'ready-to-show'
+      )
+    ) {
+      emitReadyToShow();
+    } else {
+      emitDidFinishLoad();
+    }
     await shown;
   };
 
@@ -643,7 +664,12 @@ describe('showRootWindow', () => {
         })
     );
     mockWindow = {
-      webContents: { on: jest.fn(), once: jest.fn() },
+      webContents: {
+        on: jest.fn(),
+        once: jest.fn((event: string, listener: () => void) => {
+          if (event === 'did-finish-load') emitDidFinishLoad = listener;
+        }),
+      },
       loadFile: jest.fn(),
       once: jest.fn((event: string, listener: () => void) => {
         if (event === 'ready-to-show') emitReadyToShow = listener;
@@ -684,7 +710,167 @@ describe('showRootWindow', () => {
     await launch();
 
     expect(mockWindow.show).not.toHaveBeenCalled();
-    expect(mockWindow.hide).toHaveBeenCalled();
+    expect(mockWindow.isVisible()).toBe(false);
+    expect(mockWindow.webContents.once).toHaveBeenCalledWith(
+      'did-finish-load',
+      expect.any(Function)
+    );
+    expect(mockWindow.once).not.toHaveBeenCalledWith(
+      'ready-to-show',
+      expect.any(Function)
+    );
+    expect(
+      mockWindow.webContents.once.mock.invocationCallOrder[0]
+    ).toBeLessThan(mockWindow.loadFile.mock.invocationCallOrder[0]);
+  });
+
+  it('keeps the window visible if revealed before hidden startup finishes', async () => {
+    (app.commandLine.hasSwitch as jest.Mock).mockReturnValue(true);
+    const startup = rootWindowModule.showRootWindow();
+    await Promise.resolve();
+
+    expect(mockWindow.loadFile).toHaveBeenCalledTimes(1);
+    // A second instance can reveal the window before the shell finishes loading.
+    mockWindow.isVisible.mockReturnValue(true);
+    mockWindow.hide.mockImplementation(() => {
+      mockWindow.isVisible.mockReturnValue(false);
+    });
+    emitDidFinishLoad();
+    await startup;
+
+    expect(mockWindow.isVisible()).toBe(true);
+    expect(mockWindow.addListener).toHaveBeenCalledWith(
+      'close',
+      expect.any(Function)
+    );
+  });
+
+  it('honors a reset before the first tray reveal', async () => {
+    (app.commandLine.hasSwitch as jest.Mock).mockReturnValue(true);
+    const { select } = require('../../store');
+    const saved = select.getMockImplementation()((state: unknown) => state);
+    saved.rootWindowState.maximized = true;
+    saved.rootWindowState.fullscreen = true;
+    select.mockImplementation((selector: (state: unknown) => unknown) =>
+      selector(saved)
+    );
+    await launch();
+    saved.rootWindowState = {
+      ...saved.rootWindowState,
+      maximized: false,
+      fullscreen: false,
+    };
+    const [, reveal] = mockWindow.once.mock.calls.find(
+      ([event]: [string]) => event === 'show'
+    );
+    reveal();
+    expect(mockWindow.maximize).not.toHaveBeenCalled();
+    expect(mockWindow.setFullScreen).not.toHaveBeenCalled();
+  });
+
+  it('restores saved maximization only when a hidden launch is first shown', async () => {
+    (app.commandLine.hasSwitch as jest.Mock).mockReturnValue(true);
+    const { select } = require('../../store');
+    const saved = select.getMockImplementation()((state: unknown) => state);
+    saved.rootWindowState.maximized = true;
+    saved.rootWindowState.fullscreen = true;
+    saved.rootWindowState.minimized = true;
+    select.mockImplementation((selector: (state: unknown) => unknown) =>
+      selector(saved)
+    );
+
+    // Electron also shows the window when maximize() is called while hidden.
+    let visible = false;
+    let onShow: (() => void) | undefined;
+    mockWindow.once.mockImplementation(
+      (event: string, listener: () => void) => {
+        if (event === 'show') onShow = listener;
+      }
+    );
+    mockWindow.show.mockImplementation(() => {
+      if (visible) return;
+      visible = true;
+      onShow?.();
+    });
+    mockWindow.maximize.mockImplementation(() => {
+      if (!visible) mockWindow.show();
+    });
+
+    await launch();
+    expect(mockWindow.show).not.toHaveBeenCalled();
+    expect(mockWindow.setFullScreen).not.toHaveBeenCalled();
+    expect(mockWindow.minimize).not.toHaveBeenCalled();
+    expect(mockWindow.focus).not.toHaveBeenCalled();
+
+    mockWindow.show();
+    expect(mockWindow.maximize).toHaveBeenCalledTimes(1);
+    expect(mockWindow.setFullScreen).toHaveBeenCalledWith(true);
+    expect(mockWindow.minimize).not.toHaveBeenCalled();
+  });
+
+  it.each([true, false])(
+    'publishes the correct window state during hidden startup (%s)',
+    async (hiddenStartup) => {
+      jest.useFakeTimers();
+      try {
+        const { select, dispatchLocal } = require('../../store');
+        const saved = select.getMockImplementation()((state: unknown) => state);
+        saved.isRootWindowInHiddenStartup = hiddenStartup;
+        saved.rootWindowState.maximized = true;
+        saved.rootWindowState.fullscreen = true;
+        saved.rootWindowState.normal = false;
+        select.mockImplementation((selector: (state: unknown) => unknown) =>
+          selector(saved)
+        );
+        const bounds = { x: 120, y: 130, width: 1024, height: 720 };
+        mockWindow.isFocused = jest.fn(() => false);
+        mockWindow.isMaximized = jest.fn(() => false);
+        mockWindow.isFullScreen = jest.fn(() => false);
+        mockWindow.isNormal = jest.fn(() => true);
+        mockWindow.getNormalBounds = jest.fn(() => bounds);
+
+        rootWindowModule.setupRootWindow();
+        await jest.advanceTimersByTimeAsync(1000);
+
+        expect(dispatchLocal).toHaveBeenCalledWith({
+          type: ROOT_WINDOW_STATE_CHANGED,
+          payload: {
+            focused: false,
+            visible: false,
+            maximized: hiddenStartup,
+            minimized: false,
+            fullscreen: hiddenStartup,
+            normal: !hiddenStartup,
+            bounds,
+          },
+        });
+      } finally {
+        jest.useRealTimers();
+      }
+    }
+  );
+
+  it('opens normally with --start-hidden when the tray is disabled', async () => {
+    (app.commandLine.hasSwitch as jest.Mock).mockReturnValue(true);
+    const { select } = require('../../store');
+    const previous = select.getMockImplementation();
+    select.mockImplementation((selector: (state: unknown) => unknown) =>
+      selector({
+        ...previous((state: unknown) => state),
+        isTrayIconEnabled: false,
+      })
+    );
+    await launch();
+    expect(mockWindow.show).toHaveBeenCalled();
+    expect(mockWindow.hide).not.toHaveBeenCalled();
+    expect(mockWindow.once).toHaveBeenCalledWith(
+      'ready-to-show',
+      expect.any(Function)
+    );
+    expect(mockWindow.webContents.once).toHaveBeenCalledWith(
+      'did-finish-load',
+      expect.any(Function)
+    );
   });
 });
 

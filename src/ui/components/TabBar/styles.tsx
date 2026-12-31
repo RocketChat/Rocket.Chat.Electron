@@ -71,6 +71,7 @@ export const Strip = styled.div<StripProps>`
       align-items: center;
       width: 48px;
       height: 100%;
+      min-height: 0;
       padding: ${process.platform === 'darwin' ? '8px 0px' : '4px 0 8px 0'};
       padding-left: 2px;
     `}
@@ -107,11 +108,21 @@ export const TabList = styled.div<TabListProps>`
       align-items: center;
       width: 100%;
       gap: 4px;
-      /* Content-sized so the DragSpacer below can push the trailing slot (the
-         settings menu) to the bottom. 'visible' keeps the floating badges,
-         which translate past the tab edge, from being clipped. */
+      /* Content-sized up to the column height so DragSpacer pushes the
+         trailing slot to the bottom when short, and scrolls vertically when
+         many workspaces overflow. Padding keeps top/bottom floating badges
+         unclipped while hidden scrollbars keep the 48px strip from squeezing
+         the 32px tabs. */
       flex: 0 1 auto;
-      overflow: visible;
+      min-height: 0;
+      padding: 6px 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+      scrollbar-width: none;
+
+      &::-webkit-scrollbar {
+        display: none;
+      }
     `}
 `;
 
@@ -127,10 +138,12 @@ export const DragSpacer = styled.div<DragSpacerProps>`
     orientation === 'vertical' &&
     css`
       flex: 1 1 auto;
+      min-height: 0;
     `}
 `;
 
 export const TabBarButtonWrapper = styled.div`
+  flex-shrink: 0;
   -webkit-app-region: no-drag;
 
   & button {
@@ -210,6 +223,7 @@ export const Tab = styled.button<TabProps>`
     css`
       /* Square tab: same height as the horizontal tab, width equal to height,
          icon centered so it keeps the same breathing room as horizontal. */
+      flex-shrink: 0;
       width: 32px;
       min-width: 32px;
       max-width: 32px;

@@ -536,5 +536,31 @@ describe('TabBar', () => {
       expect(warning).toEqual(dot);
       expect(mentionCount).toEqual(dot);
     });
+
+    it('scrolls vertically without shrinking tabs when workspaces overflow a short column', () => {
+      const servers = Array.from({ length: 15 }, (_, index) => ({
+        url: `https://server-${index}.rocket.chat/`,
+        title: `Server ${index}`,
+      }));
+
+      renderTabBar(
+        <div style={{ display: 'flex', height: '240px' }}>
+          <TabBar orientation='vertical' />
+        </div>,
+        {
+          preloadedState: buildState({ servers }),
+        }
+      );
+
+      const tablist = screen.getByRole('tablist');
+      const tabs = screen.getAllByRole('tab');
+      const tablistStyle = getComputedStyle(tablist);
+      const firstTabStyle = getComputedStyle(tabs[0]);
+
+      expect(tabs).toHaveLength(15);
+      expect(tablistStyle.overflowY).toBe('auto');
+      expect(firstTabStyle.flexShrink).toBe('0');
+      expect(tablist.scrollHeight).toBeGreaterThan(tablist.clientHeight);
+    });
   });
 });

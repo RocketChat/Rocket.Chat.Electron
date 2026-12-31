@@ -177,15 +177,20 @@ const performOnServer = async (
   action: (serverUrl: string) => Promise<void>
 ): Promise<void> => {
   const addedAddress = findAddedServerAddress(url);
-  // A link without a valid host goes on, to get the invalid address message.
-  const newServerUrl = addedAddress ? undefined : parseServerUrl(url);
+  // A bare name other than localhost is a rocket.chat subdomain, as for an
+  // added workspace. A link without a valid host goes on, to get the invalid
+  // address message.
+  const isSubdomain = /^[\w-]+$/.test(url) && url.toLowerCase() !== 'localhost';
+  const newServerUrl = addedAddress
+    ? undefined
+    : parseServerUrl(isSubdomain ? urls.rocketchat.subdomain(url) : url);
 
   if (newServerUrl && !(await confirmServerAddition(newServerUrl.href))) {
     return;
   }
 
   const [serverUrl, status, error] = await resolveServerUrl(
-    addedAddress ?? url
+    addedAddress ?? newServerUrl?.href ?? url
   );
 
   const isServerAdded = select(({ servers }) =>

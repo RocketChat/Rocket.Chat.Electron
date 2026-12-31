@@ -245,6 +245,30 @@ describe('store/index', () => {
       expect(watcher).toHaveBeenCalledTimes(1);
     });
 
+    it('gives later subscribers the change even when a watcher throws', () => {
+      const error = jest
+        .spyOn(console, 'error')
+        .mockImplementation(() => undefined);
+      let value = 0;
+      store.watch(
+        () => value,
+        (curr) => {
+          if (curr === 1) throw new Error('watcher failed');
+        }
+      );
+      const later = jest.fn();
+      store.listen('TRIGGER_SUBSCRIPTION' as any, later);
+
+      value = 1;
+      expect(() =>
+        store.dispatch({ type: 'TRIGGER_SUBSCRIPTION' } as any)
+      ).not.toThrow();
+
+      expect(later).toHaveBeenCalledTimes(1);
+      expect(error).toHaveBeenCalled();
+      error.mockRestore();
+    });
+
     it('returns an unsubscribe that stops further watcher calls', () => {
       const watcher = jest.fn();
       let value = 0;
@@ -275,6 +299,36 @@ describe('store/index', () => {
 
       expect(listener).toHaveBeenCalledTimes(1);
       expect(listener.mock.calls[0][0].type).toBe('MATCHING_TYPE');
+    });
+
+    it('gives later listeners the action even when an earlier one dispatches', () => {
+      store.listen('OUTER' as any, () => {
+        store.dispatch({ type: 'NESTED' } as any);
+      });
+      const later = jest.fn();
+      store.listen('OUTER' as any, later);
+
+      store.dispatch({ type: 'OUTER' } as any);
+
+      expect(later).toHaveBeenCalledTimes(1);
+      expect(later.mock.calls[0][0].type).toBe('OUTER');
+    });
+
+    it('gives later listeners the action even when an earlier one throws', () => {
+      const error = jest
+        .spyOn(console, 'error')
+        .mockImplementation(() => undefined);
+      store.listen('OUTER' as any, () => {
+        throw new Error('listener failed');
+      });
+      const later = jest.fn();
+      store.listen('OUTER' as any, later);
+
+      expect(() => store.dispatch({ type: 'OUTER' } as any)).not.toThrow();
+
+      expect(later).toHaveBeenCalledTimes(1);
+      expect(error).toHaveBeenCalled();
+      error.mockRestore();
     });
 
     it('does not invoke the listener when the action type does not match', () => {

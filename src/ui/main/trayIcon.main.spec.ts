@@ -3,7 +3,7 @@ export {};
 const select = jest.fn();
 const dispatch = jest.fn();
 const watchCallbacks = new Map<unknown, Function>();
-const getRootWindow = jest.fn();
+const getCurrentRootWindow = jest.fn();
 const getTrayIconPath = jest.fn((..._args: any[]) => '/icon.png');
 const getAppIconPath = jest.fn((..._args: any[]) => '/app.png');
 
@@ -88,7 +88,7 @@ jest.mock('./icons', () => ({
 }));
 
 jest.mock('./rootWindow', () => ({
-  getRootWindow: () => getRootWindow(),
+  getCurrentRootWindow: () => getCurrentRootWindow(),
 }));
 
 jest.mock('./macOSTrayGlyph', () => ({
@@ -99,7 +99,7 @@ describe('ui/main/trayIcon', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     watchCallbacks.clear();
-    getRootWindow.mockResolvedValue({
+    getCurrentRootWindow.mockReturnValue({
       isVisible: () => true,
       show: jest.fn(),
       hide: jest.fn(),
@@ -522,6 +522,98 @@ describe('ui/main/trayIcon', () => {
       expect(hasExpiryLine(trayMethods.setContextMenu.mock.lastCall?.[0])).toBe(
         false
       );
+    });
+  });
+
+  describe('visibility toggling', () => {
+    it('toggles rapidly from live window visibility even if store state is stale', async () => {
+      let visible = true;
+      const mockWindow = {
+        isVisible: jest.fn(() => visible),
+        show: jest.fn(() => {
+          visible = true;
+        }),
+        hide: jest.fn(() => {
+          visible = false;
+        }),
+      };
+      getCurrentRootWindow.mockReturnValue(mockWindow);
+
+      // Keep Redux state stale (`visible: true`) throughout rapid clicks.
+      select.mockImplementation((selector: any) =>
+        typeof selector === 'function'
+          ? selector({
+              rootWindowState: { visible: true },
+              hasHideOnTrayNotificationShown: false,
+              globalBadge: undefined,
+              activeServerPresence: { hasServers: false },
+            })
+          : undefined
+      );
+
+      // eslint-disable-next-line @typescript-eslint/no-var-requires
+      const service = require('./trayIcon').default;
+      service.setUp();
+      await new Promise((r) => setTimeout(r, 20));
+
+      const clickHandler = trayMethods.addListener.mock.calls.find(
+        ([event]) => event === 'click'
+      )?.[1];
+      const balloonClickHandler = trayMethods.addListener.mock.calls.find(
+        ([event]) => event === 'balloon-click'
+      )?.[1];
+
+      if (clickHandler) {
+        clickHandler();
+        clickHandler();
+        clickHandler();
+
+        expect(mockWindow.hide).toHaveBeenCalledTimes(2);
+        expect(mockWindow.show).toHaveBeenCalledTimes(1);
+        expect(visible).toBe(false);
+      } else {
+        // On macOS there is no left-click toggle; exercise balloon-click instead.
+        balloonClickHandler();
+        balloonClickHandler();
+
+        expect(mockWindow.hide).toHaveBeenCalledTimes(1);
+        expect(mockWindow.show).toHaveBeenCalledTimes(1);
+      }
+    });
+
+    it('toggles from the tray menu Hide/Show item using live window visibility', async () => {
+      let visible = false;
+      const mockWindow = {
+        isVisible: jest.fn(() => visible),
+        show: jest.fn(() => {
+          visible = true;
+        }),
+        hide: jest.fn(() => {
+          visible = false;
+        }),
+      };
+      getCurrentRootWindow.mockReturnValue(mockWindow);
+
+      // eslint-disable-next-line @typescript-eslint/no-var-requires
+      const service = require('./trayIcon').default;
+      service.setUp();
+      await new Promise((r) => setTimeout(r, 20));
+
+      // eslint-disable-next-line @typescript-eslint/no-var-requires
+      const { selectActiveServerPresence } = require('../selectors');
+      watchCallbacks.get(selectActiveServerPresence)?.({ hasServers: false });
+
+      const template = trayMethods.setContextMenu.mock.lastCall?.[0];
+      const toggleItem = template.find(
+        (item: any) =>
+          item.label === 'tray.menu.hide' || item.label === 'tray.menu.show'
+      );
+
+      toggleItem.click();
+      expect(mockWindow.show).toHaveBeenCalledTimes(1);
+
+      toggleItem.click();
+      expect(mockWindow.hide).toHaveBeenCalledTimes(1);
     });
   });
 });

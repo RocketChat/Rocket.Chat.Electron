@@ -44,7 +44,7 @@ jest.mock('./icons', () => ({
 }));
 
 jest.mock('./rootWindow', () => ({
-  getRootWindow: jest.fn(),
+  getCurrentRootWindow: jest.fn(),
 }));
 
 // eslint-disable-next-line @typescript-eslint/no-var-requires

@@ -20,7 +20,7 @@ import {
   getPresenceMenuIconPath,
 } from './icons';
 import { applyMacOSMenuBarGlyphAppearance } from './macOSTrayGlyph';
-import { getRootWindow } from './rootWindow';
+import { getCurrentRootWindow } from './rootWindow';
 
 const t = i18next.t.bind(i18next);
 
@@ -56,15 +56,30 @@ const requestPresenceChange = (
   );
 };
 
-const showRootWindow = async (): Promise<void> => {
+const showRootWindow = (): void => {
   try {
-    const browserWindow = await getRootWindow();
+    const browserWindow = getCurrentRootWindow();
     browserWindow.show();
   } catch (error) {
     loggers.ui.error(
       'Failed to show the root window from the tray menu',
       error
     );
+  }
+};
+
+const toggleRootWindowVisibility = (failureMessage: string): void => {
+  try {
+    const browserWindow = getCurrentRootWindow();
+
+    if (browserWindow.isVisible()) {
+      browserWindow.hide();
+      return;
+    }
+
+    browserWindow.show();
+  } catch (error) {
+    loggers.ui.error(failureMessage, error);
   }
 };
 
@@ -268,23 +283,10 @@ export const buildMenuTemplate = (state: {
     ...(presenceItems.length > 0 ? [{ type: 'separator' as const }] : []),
     {
       label: isRootWindowVisible ? t('tray.menu.hide') : t('tray.menu.show'),
-      click: async () => {
-        try {
-          const isRootWindowVisible = select(selectIsRootWindowVisible);
-          const browserWindow = await getRootWindow();
-
-          if (isRootWindowVisible) {
-            browserWindow.hide();
-            return;
-          }
-
-          browserWindow.show();
-        } catch (error) {
-          loggers.ui.error(
-            'Failed to toggle the root window from the tray menu',
-            error
-          );
-        }
+      click: () => {
+        toggleRootWindowVisibility(
+          'Failed to toggle the root window from the tray menu'
+        );
       },
     },
     {
@@ -305,43 +307,17 @@ const createTrayIcon = (): Tray => {
   const trayIcon = new Tray(nativeImage.createEmpty());
 
   if (process.platform !== 'darwin') {
-    trayIcon.addListener('click', async () => {
-      try {
-        const isRootWindowVisible = select(selectIsRootWindowVisible);
-        const browserWindow = await getRootWindow();
-
-        if (isRootWindowVisible) {
-          browserWindow.hide();
-          return;
-        }
-
-        browserWindow.show();
-      } catch (error) {
-        loggers.ui.error(
-          'Failed to toggle the root window from the tray icon click',
-          error
-        );
-      }
+    trayIcon.addListener('click', () => {
+      toggleRootWindowVisibility(
+        'Failed to toggle the root window from the tray icon click'
+      );
     });
   }
 
-  trayIcon.addListener('balloon-click', async () => {
-    try {
-      const isRootWindowVisible = select(selectIsRootWindowVisible);
-      const browserWindow = await getRootWindow();
-
-      if (isRootWindowVisible) {
-        browserWindow.hide();
-        return;
-      }
-
-      browserWindow.show();
-    } catch (error) {
-      loggers.ui.error(
-        'Failed to toggle the root window from the tray balloon click',
-        error
-      );
-    }
+  trayIcon.addListener('balloon-click', () => {
+    toggleRootWindowVisibility(
+      'Failed to toggle the root window from the tray balloon click'
+    );
   });
 
   trayIcon.addListener('right-click', (_event, bounds) => {

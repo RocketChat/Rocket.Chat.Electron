@@ -602,7 +602,7 @@ export async function syncEventsWithRocketChatServer(
 
   try {
     await performSync(serverUrl, credentials, token, allowInsecure);
-
+  } finally {
     // Process queued syncs - loop until queue is truly empty
     // (new syncs can be queued while lastSync.run() executes)
     while (state.syncQueue.length > 0) {
@@ -628,7 +628,7 @@ export async function syncEventsWithRocketChatServer(
         }
       }
     }
-  } finally {
+
     // Release lock after all syncs complete
     state.isSyncInProgress = false;
   }

@@ -429,6 +429,36 @@ describe('outlookCalendar/ipc', () => {
     await expect(Promise.all([p1, p2])).resolves.toBeDefined();
   });
 
+  it('runs the queued sync when the sync in progress fails', async () => {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { syncEventsWithRocketChatServer } = require('../ipc');
+    const sync = (login: string) =>
+      syncEventsWithRocketChatServer(
+        'https://open.rocket.chat',
+        {
+          userId: 'u1',
+          login,
+          password: 'secret',
+          serverUrl: 'https://exchange.example',
+        },
+        'tok',
+        false
+      );
+
+    getOutlookEvents.mockRejectedValueOnce(new Error('exchange down'));
+
+    const failed = jest.fn();
+    const queued = jest.fn();
+    sync('first@example.com').catch(failed);
+    sync('second@example.com').then(queued);
+    await jest.advanceTimersByTimeAsync(100);
+
+    expect(failed).toHaveBeenCalledTimes(1);
+    expect(queued).toHaveBeenCalledTimes(1);
+    expect(getOutlookEvents).toHaveBeenCalledTimes(2);
+    expect(getOutlookEvents.mock.calls[1][0].login).toBe('second@example.com');
+  });
+
   it('stopOutlookCalendarSync clears state', () => {
     // eslint-disable-next-line @typescript-eslint/no-var-requires
     const { stopOutlookCalendarSync } = require('../ipc');

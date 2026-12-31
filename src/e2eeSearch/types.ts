@@ -142,8 +142,7 @@ export type E2EESearchSettings = {
   // The encrypted rooms that the user chose to index. No other room is
   // indexed.
   rooms: string[];
-  // How far back the history of a room is indexed. 0 indexes only new
-  // messages.
+  // How far back the history of a room is indexed.
   backfillMonths: number;
   // The backfill of a room stops after this many messages. 0 sets no limit.
   maxMessagesPerRoom: number;

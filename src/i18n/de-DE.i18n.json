@@ -620,7 +620,7 @@
           "description": "Wie weit zurück und wie schnell dieses Gerät alte Nachrichten der aufgeführten Räume indexiert. Schnellere Werte erhöhen die Last auf dem Server.",
           "backfillMonths": {
             "title": "Verlaufstiefe (Monate)",
-            "description": "Wie weit zurück die App alte verschlüsselte Nachrichten indexiert. 0 indexiert nur neue Nachrichten. Standard: 12."
+            "description": "Wie weit zurück die App alte verschlüsselte Nachrichten indexiert. Standard: 12."
           },
           "maxMessagesPerRoom": {
             "title": "Verlaufsgrenze des Raums (Nachrichten)",

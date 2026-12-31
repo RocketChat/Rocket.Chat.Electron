@@ -145,7 +145,7 @@
           "description": "Fino a quando indietro e con quale rapidità questo dispositivo indicizza i messaggi vecchi delle stanze dell’elenco. I valori più rapidi aumentano il carico sul server.",
           "backfillMonths": {
             "title": "Profondità della cronologia (mesi)",
-            "description": "Fino a quando indietro l’app indicizza i vecchi messaggi cifrati. 0 indicizza solo i nuovi messaggi. Predefinito: 12."
+            "description": "Fino a quando indietro l’app indicizza i vecchi messaggi cifrati. Predefinito: 12."
           },
           "maxMessagesPerRoom": {
             "title": "Limite di cronologia della stanza (messaggi)",

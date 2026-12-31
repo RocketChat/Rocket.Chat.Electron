@@ -145,7 +145,7 @@
           "description": "Man guhkás ovddos ja man jođus dát rusttet indeksere listtu rumiid boaris teavsttaid. Jođus ortnegat lasihit servera gáddodaga.",
           "backfillMonths": {
             "title": "Historjá syvvodat (mánut)",
-            "description": "Man guhkás ovddos appa indekserejuvvo boaris krypterejuvvon teavstat. 0 indekserejuvvo dušše ođđa teavstat. Standárdda: 12."
+            "description": "Man guhkás ovddos appa indekserejuvvo boaris krypterejuvvon teavstat. Standárdda: 12."
           },
           "maxMessagesPerRoom": {
             "title": "Rumi historjá rádjá (teavstat)",

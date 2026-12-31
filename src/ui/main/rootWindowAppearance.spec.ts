@@ -40,6 +40,7 @@ describe('native root window appearance', () => {
       value: originalPlatform,
       configurable: true,
     });
+    jest.restoreAllMocks();
     jest.clearAllMocks();
   });
 
@@ -47,6 +48,7 @@ describe('native root window appearance', () => {
     platform: NodeJS.Platform;
     transparency: boolean | undefined;
     dark: boolean;
+    systemVersion?: string;
     appearance: BrowserWindowConstructorOptions;
   }>([
     {
@@ -63,8 +65,16 @@ describe('native root window appearance', () => {
     },
     {
       platform: 'darwin',
+      transparency: false,
+      dark: false,
+      systemVersion: '27.2.1',
+      appearance: { backgroundColor: '#ffffff', hasShadow: false },
+    },
+    {
+      platform: 'darwin',
       transparency: true,
       dark: true,
+      systemVersion: '27.2.1',
       appearance: {
         transparent: true,
         backgroundColor: '#00000000',
@@ -82,6 +92,7 @@ describe('native root window appearance', () => {
       platform: 'linux',
       transparency: true,
       dark: true,
+      systemVersion: '27.2.1',
       appearance: {
         transparent: true,
         backgroundColor: '#00000000',
@@ -95,8 +106,15 @@ describe('native root window appearance', () => {
       appearance: {},
     },
   ])(
-    'creates $platform window with effective transparency=$transparency, dark=$dark',
-    async ({ platform, transparency, dark, appearance }) => {
+    'creates $platform window ($systemVersion) with effective transparency=$transparency, dark=$dark',
+    async ({
+      platform,
+      transparency,
+      dark,
+      systemVersion = '26.6.2',
+      appearance,
+    }) => {
+      jest.spyOn(process, 'getSystemVersion').mockReturnValue(systemVersion);
       Object.defineProperty(process, 'platform', {
         value: platform,
         configurable: true,

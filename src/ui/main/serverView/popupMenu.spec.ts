@@ -7,7 +7,13 @@ import {
 } from '../../../spellChecking/actions';
 import { dispatch } from '../../../store';
 import { openExternal } from '../../../utils/browserLauncher';
+import { viewImageAnimation } from './imageAnimation';
 import { createPopupMenuForServerView } from './popupMenu';
+
+jest.mock('./imageAnimation', () => ({
+  canViewImageAnimation: (src: string) => /^https?:/.test(src),
+  viewImageAnimation: jest.fn(),
+}));
 
 jest.mock('electron', () => ({
   Menu: {
@@ -26,8 +32,13 @@ jest.mock('../../../navigation/main', () => ({
   isProtocolAllowed: jest.fn(),
 }));
 
+let mockAnimatedImagesEnabled = true;
+
 jest.mock('../../../store', () => ({
   dispatch: jest.fn(),
+  select: (
+    selector: (state: { isAnimatedImagesEnabled: boolean }) => boolean
+  ) => selector({ isAnimatedImagesEnabled: mockAnimatedImagesEnabled }),
 }));
 
 jest.mock('../../../utils/browserLauncher', () => ({
@@ -78,10 +89,46 @@ describe('createPopupMenuForServerView', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    mockAnimatedImagesEnabled = true;
   });
 
   afterEach(() => {
     setProcessPlatform(originalPlatform);
+  });
+
+  it.each([
+    [true, 'https://127.0.0.1/avatar/user'],
+    [false, 'blob:https://127.0.0.1/image'],
+  ] as const)('omits the viewer with autoplay=%s for %s', (enabled, srcURL) => {
+    mockAnimatedImagesEnabled = enabled;
+    const menu = createPopupMenuForServerView(
+      createWebContents() as never,
+      { mediaType: 'image', srcURL, editFlags: {} } as never
+    );
+    const labels = asMenuTemplate(menu).map(({ label }) => label);
+    expect(labels).not.toContain('contextMenu.viewImageAnimation');
+    expect(labels).toContain('contextMenu.copyImage');
+    expect(labels).toContain('contextMenu.saveImageAs');
+  });
+
+  it('opens a separate animation viewer when autoplay is off', () => {
+    mockAnimatedImagesEnabled = false;
+    const contents = createWebContents();
+    const menu = createPopupMenuForServerView(
+      contents as any,
+      {
+        mediaType: 'image',
+        srcURL: 'https://127.0.0.1/avatar/user',
+        editFlags: {},
+      } as any
+    );
+    asMenuTemplate(menu)
+      .find(({ label }) => label === 'contextMenu.viewImageAnimation')
+      ?.click?.();
+    expect(viewImageAnimation).toHaveBeenCalledWith(
+      contents,
+      'https://127.0.0.1/avatar/user'
+    );
   });
 
   it('builds editable menu with image/link entries and suggestion actions', async () => {

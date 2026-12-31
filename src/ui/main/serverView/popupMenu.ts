@@ -11,8 +11,9 @@ import {
   SPELL_CHECKING_LANGUAGE_TOGGLED,
   SPELL_CHECKING_TOGGLED,
 } from '../../../spellChecking/actions';
-import { dispatch } from '../../../store';
+import { dispatch, select } from '../../../store';
 import { openExternal } from '../../../utils/browserLauncher';
+import { canViewImageAnimation, viewImageAnimation } from './imageAnimation';
 
 const t = i18next.t.bind(i18next);
 
@@ -125,6 +126,15 @@ const createImageMenuTemplate = (
 ): MenuItemConstructorOptions[] =>
   mediaType === 'image'
     ? [
+        ...(select(({ isAnimatedImagesEnabled }) => !isAnimatedImagesEnabled) &&
+        canViewImageAnimation(srcURL)
+          ? [
+              {
+                label: t('contextMenu.viewImageAnimation'),
+                click: () => viewImageAnimation(serverViewWebContents, srcURL),
+              },
+            ]
+          : []),
         {
           label: t('contextMenu.saveImageAs'),
           click: () => serverViewWebContents.downloadURL(srcURL),

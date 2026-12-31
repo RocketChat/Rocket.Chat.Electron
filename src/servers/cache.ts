@@ -13,6 +13,7 @@ import {
   getServerUrlByWebContentsId,
   getWebContentsByServerUrl,
 } from '../ui/main/serverView';
+import { suspendImageAnimationViewers } from '../ui/main/serverView/imageAnimation';
 import { decodeUrlUserInfo, getServerLoadUrl } from './common';
 import type { Server } from './common';
 import { reloadAfterStorageWipe } from './reloadAfterStorageWipe';
@@ -63,6 +64,7 @@ export const clearWebviewStorageDeletingLoginData = async (
   }
   const removalsAtStart = removals.started;
   const removalRanAtStart = removals.running > (removing ? 1 : 0);
+  const resume = suspendImageAnimationViewers(session);
   try {
     await clearDeletingLoginData(
       guestWebContents,
@@ -71,6 +73,7 @@ export const clearWebviewStorageDeletingLoginData = async (
     );
   } finally {
     if (removing) removals.running -= 1;
+    resume();
   }
 };
 
